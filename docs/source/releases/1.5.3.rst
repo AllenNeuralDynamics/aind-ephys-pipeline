@@ -1,0 +1,22 @@
+.. _1.5.3:
+
+1.5.3 - Unreleased
+==================
+
+Patch release with bug fixes:
+
+Pipeline:
+
+* Fix ``-resume`` on Code Ocean: ``full_params.json`` and the streaming metadata are now written to the S3 work
+  directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused
+
+
+Package versions
+----------------
+
+* ``spikeinterface`` version: 0.105.5
+* ``aind-data-schema`` version: 2.9.1
+* ``neo`` version: 0.14.6
+* ``pynwb`` version: 4.2.0
+* ``kilosort4`` version: 4.1.7
+* ``dartsort`` version: 0.5.34

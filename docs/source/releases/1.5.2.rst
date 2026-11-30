@@ -20,8 +20,6 @@ Pipeline:
   (``unit_labels_*.csv``), since it runs before the results collector adds them to the analyzer
 * Cap ``OMP_NUM_THREADS``, ``MKL_NUM_THREADS`` and ``OPENBLAS_NUM_THREADS`` to the allocated CPUs in all processes,
   so OpenMP/BLAS pools (faiss, torch, numpy) don't size to all host cores and oversubscribe shared instances
-* Fix ``-resume`` on Code Ocean: ``full_params.json`` and the streaming metadata are now written to the S3 work
-  directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused
 
 Steps:
 
