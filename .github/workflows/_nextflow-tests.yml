@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   NXF_SYNTAX_PARSER: v1
@@ -109,11 +110,27 @@ jobs:
           df -h
 
       - name: Restore cached images
+        id: restore
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/images
           key: ${{ inputs.cache-key }}
-          fail-on-cache-miss: true
+
+      # Cache miss (e.g. a cancelled run left the key reserved, so the cache job could not save it): pull from ghcr
+      - name: Log in to ghcr
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull images (cache miss)
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          echo "::warning::Image cache ${{ inputs.cache-key }} not found, pulling from ghcr"
+          scripts/pull_pipeline_images.sh --engine docker --cache "${{ runner.temp }}/images" \
+            --tag "${{ inputs.container_tag }}" --sorter none
 
       - name: Load images
         run: |
