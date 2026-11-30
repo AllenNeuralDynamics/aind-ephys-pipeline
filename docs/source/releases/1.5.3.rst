@@ -12,9 +12,6 @@ Pipeline:
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
-* Replace Nextflow's "Join mismatch for the following entries" error with a message naming the failed step and recording
-  (e.g. ``Recording <id>: spikesort_kilosort4 produced no output``), when a task fails without stopping the run
-  (``errorStrategy 'ignore'``)
 
 
 Package versions
