@@ -14,17 +14,13 @@ RUN grep -E 'log-schema|aind-data-schema|scipy' /tmp/package-versions.txt | xarg
 RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
     pip install "spikeinterface[full]==${SPIKEINTERFACE_VERSION}"
 
-# shortcut: platformdirs>=4.14.9 rejects the world-writable home dir below (PermissionError on ~/.cache, e.g. on pynwb import); unpin once it allows that
-RUN grep '^platformdirs==' /tmp/package-versions.txt | xargs pip install
-
 # 2. Redirect numba's JIT cache to a writable location (see Dockerfile_base for context).
 ENV NUMBA_CACHE_DIR=/tmp/numba_cache
 ENV NUMBA_THREADING_LAYER=tbb
 
-# 3. Create non-root user for runtime, with home dir writable by any UID
-#    (see Dockerfile_base for context).
+# 3. Create non-root user for runtime (see Dockerfile_base for context).
 RUN userdel -r ubuntu && \
-    useradd -m -u 1000 pipelineuser && chmod 777 /home/pipelineuser
+    useradd -m -u 1000 pipelineuser
 ENV HOME=/home/pipelineuser
 
 # 4. Setup work area

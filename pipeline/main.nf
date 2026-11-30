@@ -427,6 +427,10 @@ process job_dispatch {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -488,6 +492,10 @@ process preprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -542,6 +550,10 @@ process spikesort_kilosort25 {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     export CODE_REPO="${versions['SPIKESORT_KS25_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS25_VERSION']}"
@@ -593,6 +605,10 @@ process spikesort_kilosort4 {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
     export CODE_REPO="${versions['SPIKESORT_KS4_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS4_VERSION']}"
 
@@ -641,6 +657,10 @@ process spikesort_spykingcircus2 {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
     export CODE_REPO="${versions['SPIKESORT_SC2_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_SC2_VERSION']}"
 
@@ -689,6 +709,10 @@ process spikesort_lupin {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     export CODE_REPO="${versions['SPIKESORT_LUPIN_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_LUPIN_VERSION']}"
@@ -740,6 +764,10 @@ process spikesort_dartsort {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
     export CODE_REPO="${versions['SPIKESORT_DARTSORT_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_DARTSORT_VERSION']}"
 
@@ -789,6 +817,10 @@ process postprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -841,6 +873,10 @@ process curation {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     export CODE_REPO="${versions['CURATION_REPO']}"
     export CODE_VERSION="${versions['CURATION_VERSION']}"
@@ -891,6 +927,10 @@ process visualization {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -947,6 +987,10 @@ process results_collector {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1003,6 +1047,10 @@ process quality_control {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1058,6 +1106,10 @@ process quality_control_collector {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     export CODE_REPO="${versions['QUALITY_CONTROL_COLLECTOR_REPO']}"
     export CODE_VERSION="${versions['QUALITY_CONTROL_COLLECTOR_VERSION']}"
@@ -1109,6 +1161,10 @@ process nwb_ecephys {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1166,6 +1222,10 @@ process nwb_units {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1218,6 +1278,10 @@ process save_provenance {
     """
     #!/usr/bin/env bash
     set -e
+    # private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+    # with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX)
+    trap 'rm -rf "\$HOME"' EXIT
 
     cat > provenance.json <<'PROVENANCE_EOF'
 ${groovy.json.JsonOutput.prettyPrint(provenance_json)}

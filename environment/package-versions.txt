@@ -23,4 +23,3 @@ aind-qcportal-schema==0.6.4
 aind-metadata-upgrader==0.17.1
 aind-nwb-utils==0.2.9
 log-schema==0.2.10.dev1
-platformdirs==4.14.7

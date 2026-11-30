@@ -9,7 +9,8 @@ Pipeline:
 
 * Fix ``-resume`` on Code Ocean: ``full_params.json`` and the streaming metadata are now written to the S3 work
   directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused
-* Pin ``platformdirs==4.14.7`` in all images: 4.14.9 rejects the world-writable home directory, which broke
+* Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
+  home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
 
 

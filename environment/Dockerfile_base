@@ -39,9 +39,6 @@ RUN grep -E 'log-schema|aind-data-schema|aind-metadata-upgrader|aind-qcportal-sc
 RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
     pip install "spikeinterface[full,widgets]==${SPIKEINTERFACE_VERSION}"
 
-# shortcut: platformdirs>=4.14.9 rejects the world-writable home dir below (PermissionError on ~/.cache, e.g. on pynwb import); unpin once it allows that
-RUN grep '^platformdirs==' /tmp/package-versions.txt | xargs pip install
-
 # 3. Redirect cache dirs to a writable location (numba, matplotlib, huggingface).
 #    Numba defaults to caching next to the .py source files, which live in the
 #    root-owned conda site-packages and are not writable when the container is
@@ -50,12 +47,11 @@ ENV NUMBA_CACHE_DIR=/tmp/numba_cache
 ENV MPLCONFIGDIR=/tmp/matplotlib_cache
 ENV HF_HOME=/tmp/huggingface_cache
 
-# 4. Create non-root user for runtime, with home dir writable by any UID.
-#    This lets tools that write to ~/.something (kachery, huggingface tokens,
-#    pip caches, etc.) work even when the container is launched with
-#    --user $(id -u):$(id -g) where the host UID isn't in /etc/passwd and
-#    HOME would otherwise fall back to '/'.
-RUN useradd -m -u 1000 pipelineuser && chmod 777 /home/pipelineuser
+# 4. Create non-root user for runtime. The home dir is NOT world-writable
+#    (platformdirs>=4.14.9 rejects that): the pipeline processes export a private
+#    per-task HOME (mktemp -d), so tools that write to ~/.something work for any
+#    --user $(id -u):$(id -g) UID.
+RUN useradd -m -u 1000 pipelineuser
 ENV HOME=/home/pipelineuser
 
 # 5. Setup work area
