@@ -39,6 +39,9 @@ RUN grep -E 'log-schema|aind-data-schema|aind-metadata-upgrader|aind-qcportal-sc
 RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
     pip install "spikeinterface[full,widgets]==${SPIKEINTERFACE_VERSION}"
 
+# shortcut: platformdirs>=4.14.9 rejects the world-writable home dir below (PermissionError on ~/.cache, e.g. on pynwb import); unpin once it allows that
+RUN grep '^platformdirs==' /tmp/package-versions.txt | xargs pip install
+
 # 3. Redirect cache dirs to a writable location (numba, matplotlib, huggingface).
 #    Numba defaults to caching next to the .py source files, which live in the
 #    root-owned conda site-packages and are not writable when the container is
