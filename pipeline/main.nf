@@ -1244,6 +1244,20 @@ PROVENANCE_EOF
     """
 }
 
+// join(failOnMismatch: true) with a readable error: names the step whose output is missing for a recording
+// (e.g. a task that failed under errorStrategy 'ignore') instead of Nextflow's "Join mismatch for the following entries"
+def joinStep(left, right, String step) {
+    left.join(right, remainder: true).map { row ->
+        if (row[-1] == null) {
+            error "Recording ${row[0].id}: ${step} produced no output, so the task most likely failed. Check the ${step} error above (or in .nextflow.log)."
+        }
+        if (row[1..-2].any { it == null }) {
+            error "Recording ${row[0].id}: ${step} produced output, but the recording is missing from the upstream steps."
+        }
+        row
+    }
+}
+
 // Streaming (AIND input): copy only the small metadata of a remote session into metadata_folder:
 // - session JSONs
 // - behavior JSONs (opto/QC triggers), plus a raw.harp placeholder next to them
@@ -1376,7 +1390,7 @@ workflow {
     // Postprocessing
     postprocessing_out = postprocessing(
         max_duration_minutes,
-        streams.join(preprocessing_ok).join(spikesort_out.results, failOnMismatch: true),
+        joinStep(streams.join(preprocessing_ok), spikesort_out.results, "spikesort_${sorter}"),
         ecephys_ch.collect(),
         full_params_ch
     )
@@ -1392,19 +1406,21 @@ workflow {
     visualization_out = visualization(
         max_duration_minutes,
         ecephys_ch.collect(),
-        streams
-            .join(preprocessing_ok)
-            .join(spikesort_out.results.map { meta, files -> [meta, files.findAll { it.name.startsWith('data_process_spikesorting') }] }, failOnMismatch: true)
-            .join(postprocessing_out.results, failOnMismatch: true)
-            .join(curation_out.results, failOnMismatch: true),
+        joinStep(
+            joinStep(
+                joinStep(
+                    streams.join(preprocessing_ok),
+                    spikesort_out.results.map { meta, files -> [meta, files.findAll { it.name.startsWith('data_process_spikesorting') }] },
+                    "spikesort_${sorter}"),
+                postprocessing_out.results, 'postprocessing'),
+            curation_out.results, 'curation'),
         full_params_ch
     )
     // Quality control: per stream, right after visualization, staging only the step outputs QC reads.
     // remainder: streams that failed preprocessing still get raw-data QC
     def qcNames = { id -> ["preprocessed_${id}.json", "motion_${id}", "data_process_preprocessing_${id}.json", "spikesortedmotion_${id}",
                            "postprocessed_${id}.zarr", "curation_${id}.json", "unit_labels_${id}.csv", "visualization_${id}.json"]*.toString() }
-    qc_inputs = streams
-        .join(preprocessing_out.results, failOnMismatch: true)
+    qc_inputs = joinStep(streams, preprocessing_out.results, 'preprocessing')
         .join(spikesort_out.results, remainder: true)
         .join(postprocessing_out.results, remainder: true)
         .join(curation_out.results, remainder: true)
