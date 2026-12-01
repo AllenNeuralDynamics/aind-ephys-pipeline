@@ -23,12 +23,10 @@ clone_repo() {
 '''
 
 // Cap OpenMP/BLAS/numba pools (faiss, torch, numpy, numba prange) to the task's CPUs: by default they size to
-// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs), which fails
-// above NUMBA_NUM_THREADS, so numba gets n_jobs when it's a positive integer (it can be -1 or a fraction).
+// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs) with
+// n_jobs = N_JOBS_EXT = task.cpus, so NUMBA_NUM_THREADS=cpus is enough.
 def thread_caps_cmd(cpus) {
-    def n_jobs = params.get('n_jobs') ?: cpus
-    def numba_threads = (n_jobs.toString() ==~ /[1-9][0-9]*/) ? n_jobs : cpus
-    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${numba_threads}"
+    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${cpus}"
 }
 
 def buildStepArgs(Map json_section, String cli_param_name) {
@@ -284,17 +282,6 @@ params_keys = params.keySet()
 if (!params_keys.contains('executor')) {
     params.executor = "local"
 }
-// set global n_jobs for local executor
-if (params.executor == "local") 
-{
-    if ("n_jobs" in params_keys) {
-        n_jobs = params.n_jobs
-    }
-    else {
-        n_jobs = -1
-    }
-    println "N JOBS: ${n_jobs}"
-}
 
 // set runmode
 if ("runmode" in params_keys) {
@@ -456,7 +443,7 @@ process job_dispatch {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     TASK_DIR=\$(pwd)
@@ -516,7 +503,7 @@ process preprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -565,7 +552,7 @@ process spikesort_kilosort25 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -612,7 +599,7 @@ process spikesort_kilosort4 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -658,7 +645,7 @@ process spikesort_spykingcircus2 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -706,7 +693,7 @@ process spikesort_lupin {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -753,7 +740,7 @@ process spikesort_dartsort {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -804,7 +791,7 @@ process postprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -851,7 +838,7 @@ process curation {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -902,7 +889,7 @@ process visualization {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -956,7 +943,7 @@ process results_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     export PIPELINE_VERSION=${pipelineVersion}
@@ -1011,7 +998,7 @@ process quality_control {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -1060,7 +1047,7 @@ process quality_control_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -1112,7 +1099,7 @@ process nwb_ecephys {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
@@ -1171,7 +1158,7 @@ process nwb_units {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] running capsule..."

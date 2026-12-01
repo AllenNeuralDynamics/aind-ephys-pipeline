@@ -8,7 +8,6 @@ The pipeline accepts several global parameters that control its overall behavior
 
 .. code-block:: bash
 
-   --n_jobs N_JOBS                 Number of parallel jobs (for local deployment)
    --runmode {full,fast}          Processing mode ('fast' skips some steps like motion correction)
    --sorter {kilosort25,kilosort4,spykingcircus2,lupin}   Spike sorter selection
 
@@ -155,7 +154,7 @@ These SpikeInterface job arguments are used by every step that does chunked or p
 Each of these steps (except quality control and NWB ecephys) also has its own ``job_kwargs`` (default ``{}``).
 Any key set there overrides the global value for that step only. For example,
 ``--postprocessing.job_kwargs.chunk_duration=2s`` changes only the postprocessing chunk size.
-``n_jobs`` is not set here: it comes from ``--n_jobs`` (local) or the available CPUs.
+``n_jobs`` is not set here: each step uses the number of CPUs allocated to its task (``cpus`` in the Nextflow config).
 
 ``chunk_duration``
    Size of each processing chunk, e.g. ``"1s"``. Larger chunks reduce overhead but require more
@@ -886,7 +885,6 @@ Here's an example of running the pipeline with custom parameters:
 
    DATA_PATH=$DATA RESULTS_PATH=$RESULTS \
    nextflow -C nextflow_local.config run main.nf \
-     --n_jobs 16 \
      --sorter kilosort4 \
      --job_dispatch_args="--input spikeglx --debug --debug-duration 120" \
      --preprocessing_args="--motion compute --motion-preset nonrigid_fast_and_accurate" \
