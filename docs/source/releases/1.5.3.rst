@@ -16,6 +16,8 @@ Pipeline:
   ``import pynwb`` with a ``PermissionError``
 * Cap ``NUMBA_NUM_THREADS`` to the step's ``n_jobs`` in all processes, so numba ``prange`` kernels (e.g. correlograms,
   ISI and template similarity in postprocessing) don't size to all host cores and oversubscribe shared instances
+* Fix seed in preprocessing ``get_noise_levels`` prior to motion correction (`aind-ephys-preprocessing#52 <https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing/pull/52>`_)
+* Fix speed regression in Dartsort via get_traces patching (`aind-ephys-spikesort-dartsort#9 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/9>`_)
 
 Package versions
 ----------------
