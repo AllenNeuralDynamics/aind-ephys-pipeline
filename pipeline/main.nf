@@ -22,6 +22,15 @@ clone_repo() {
 }
 '''
 
+// Cap OpenMP/BLAS/numba pools (faiss, torch, numpy, numba prange) to the task's CPUs: by default they size to
+// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs), which fails
+// above NUMBA_NUM_THREADS, so numba gets n_jobs when it's a positive integer (it can be -1 or a fraction).
+def thread_caps_cmd(cpus) {
+    def n_jobs = params.get('n_jobs') ?: cpus
+    def numba_threads = (n_jobs.toString() ==~ /[1-9][0-9]*/) ? n_jobs : cpus
+    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${numba_threads}"
+}
+
 def buildStepArgs(Map json_section, String cli_param_name) {
     def args_map = json_section ? new LinkedHashMap(json_section) : [:]
     if (cli_param_name in params_keys && params[cli_param_name] instanceof String) {
@@ -443,10 +452,7 @@ process job_dispatch {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     TASK_DIR=\$(pwd)
 
@@ -505,10 +511,7 @@ process preprocessing {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -556,10 +559,7 @@ process spikesort_kilosort25 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -605,10 +605,7 @@ process spikesort_kilosort4 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -653,10 +650,7 @@ process spikesort_spykingcircus2 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -703,10 +697,7 @@ process spikesort_lupin {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -752,10 +743,7 @@ process spikesort_dartsort {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -805,10 +793,7 @@ process postprocessing {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -854,10 +839,7 @@ process curation {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -907,10 +889,7 @@ process visualization {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -963,10 +942,7 @@ process results_collector {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     export PIPELINE_VERSION=${pipelineVersion}
     export PIPELINE_URL=${pipelineUrl}
@@ -1020,10 +996,7 @@ process quality_control {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -1071,10 +1044,7 @@ process quality_control_collector {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -1125,10 +1095,7 @@ process nwb_ecephys {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -1186,10 +1153,7 @@ process nwb_units {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
-    # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
-    export OMP_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
