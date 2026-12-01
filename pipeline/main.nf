@@ -264,6 +264,9 @@ if (params.extra_installs) {
 def extra_installs_list = params.extra_installs ? params.extra_installs.split(',').collect { it.trim() }.findAll { it } : []
 extra_installs_cmd = extra_installs_list ? "pip install " + extra_installs_list.collect { "'" + it + "'" }.join(' ') : ""
 extra_installs_echo = extra_installs_list ? "echo 'installing extra packages: " + extra_installs_list.join(', ') + "'" : ""
+// Private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+// with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+task_home_cmd = 'export HOME=$(mktemp -d /tmp/home.XXXXXX); trap \'rm -rf "$HOME"\' EXIT'
 
 // params keys on the outer level were loaded via CLI flags (the `json_params` are from the `params_file`)
 params_keys = params.keySet()
@@ -389,14 +392,15 @@ if (!full_params.logging.pipeline_name) {
 println "Logging acquisition_name: ${full_params.logging.acquisition_name}"
 
 // Dump the full map to the work dir so it can be inspected/attached to tasks
-def full_params_file = new File("${workDir}/full_params.json")
-full_params_file.parentFile.mkdirs()
+// workDir.resolve keeps it on S3 on Code Ocean: "${workDir}" drops the s3:// scheme and lands on the fresh head-node disk
+def full_params_file = workDir.resolve('full_params.json')
+full_params_file.parent.mkdirs()
 // Rewrite only on change: tasks hash the staged file's mtime, so touching it would invalidate -resume
 def full_params_text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(full_params))
 if (!full_params_file.exists() || full_params_file.text != full_params_text) {
     full_params_file.text = full_params_text
 }
-println "Full parameters written to ${full_params_file}"
+println "Full parameters written to ${full_params_file.toUriString()}"
 
 // Validate the final map (JSON + CLI + runmode/log/path adjustments) against the schema
 def full_params_errors = validate(new groovy.json.JsonSlurper().parseText(full_params_file.text), "${projectDir}/default_params_schema.json", exitOnError: false)
@@ -426,6 +430,7 @@ process job_dispatch {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -487,6 +492,7 @@ process preprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -541,6 +547,7 @@ process spikesort_kilosort25 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['SPIKESORT_KS25_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS25_VERSION']}"
@@ -592,6 +599,7 @@ process spikesort_kilosort4 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_KS4_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS4_VERSION']}"
 
@@ -640,6 +648,7 @@ process spikesort_spykingcircus2 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_SC2_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_SC2_VERSION']}"
 
@@ -688,6 +697,7 @@ process spikesort_lupin {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['SPIKESORT_LUPIN_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_LUPIN_VERSION']}"
@@ -739,6 +749,7 @@ process spikesort_dartsort {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_DARTSORT_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_DARTSORT_VERSION']}"
 
@@ -788,6 +799,7 @@ process postprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -840,6 +852,7 @@ process curation {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['CURATION_REPO']}"
     export CODE_VERSION="${versions['CURATION_VERSION']}"
@@ -890,6 +903,7 @@ process visualization {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -946,6 +960,7 @@ process results_collector {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1002,6 +1017,7 @@ process quality_control {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1057,6 +1073,7 @@ process quality_control_collector {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['QUALITY_CONTROL_COLLECTOR_REPO']}"
     export CODE_VERSION="${versions['QUALITY_CONTROL_COLLECTOR_VERSION']}"
@@ -1108,6 +1125,7 @@ process nwb_ecephys {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1165,6 +1183,7 @@ process nwb_units {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1217,6 +1236,7 @@ process save_provenance {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     cat > provenance.json <<'PROVENANCE_EOF'
 ${groovy.json.JsonOutput.prettyPrint(provenance_json)}
@@ -1252,11 +1272,11 @@ def aind_partial_staging(session_path, metadata_folder) {
 }
 
 workflow {
-    full_params_ch = Channel.value(file(full_params_file.toString()))
+    full_params_ch = Channel.value(full_params_file)
     if (streaming) {
         // the raw data is streamed by every step from the job JSONs: only stage the session metadata
-        def metadata_folder = aind_partial_staging(params.ecephys_path, file("${workDir}/streaming_session"))
-        ecephys_ch = Channel.fromPath(metadata_folder.toString() + "/", type: 'any')
+        def metadata_folder = aind_partial_staging(params.ecephys_path, workDir.resolve('streaming_session'))
+        ecephys_ch = Channel.fromPath(metadata_folder.toUriString() + "/", type: 'any')
     } else {
         ecephys_ch = Channel.fromPath(params.ecephys_path + "/", type: 'any')
     }
