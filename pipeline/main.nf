@@ -1237,19 +1237,11 @@ def aind_partial_staging(session_path, metadata_folder) {
 }
 
 workflow {
-<<<<<<< HEAD
-    full_params_ch = Channel.value(file(full_params_file.toString()))
-    if (streaming) {
-        // the raw data is streamed by every step from the job JSONs: only stage the session metadata
-        def metadata_folder = aind_partial_staging(params.ecephys_path, file("${workDir}/streaming_session"))
-        ecephys_ch = Channel.fromPath(metadata_folder.toString() + "/", type: 'any')
-=======
     full_params_ch = Channel.value(full_params_file)
     if (streaming) {
         // the raw data is streamed by every step from the job JSONs: only stage the session metadata
         def metadata_folder = aind_partial_staging(params.ecephys_path, workDir.resolve('streaming_session'))
         ecephys_ch = Channel.fromPath(metadata_folder.toUriString() + "/", type: 'any')
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     } else {
         ecephys_ch = Channel.fromPath(params.ecephys_path + "/", type: 'any')
     }
@@ -1375,11 +1367,7 @@ workflow {
     // Quality control: per stream, right after visualization, staging only the step outputs QC reads.
     // remainder: streams that failed preprocessing still get raw-data QC
     def qcNames = { id -> ["preprocessed_${id}.json", "motion_${id}", "data_process_preprocessing_${id}.json", "spikesortedmotion_${id}",
-<<<<<<< HEAD
-                           "postprocessed_${id}.zarr", "curation_${id}.json", "visualization_${id}.json"]*.toString() }
-=======
                            "postprocessed_${id}.zarr", "curation_${id}.json", "unit_labels_${id}.csv", "visualization_${id}.json"]*.toString() }
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     qc_inputs = streams
         .join(preprocessing_out.results, failOnMismatch: true)
         .join(spikesort_out.results, remainder: true)

@@ -1533,20 +1533,12 @@
             "type": "object",
             "description": "Parameters for quality control.",
             "properties": {
-<<<<<<< HEAD
-                "compute_event_qc": {
-=======
                 "compute_event_metrics": {
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
                     "type": "boolean",
                     "default": true,
                     "description": "Whether to compute event quality control metrics."
                 },
-<<<<<<< HEAD
-                "min_duration_to_allow_failure": {
-=======
                 "min_duration_allow_failed": {
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
                     "type": "number",
                     "default": 300,
                     "minimum": 0,

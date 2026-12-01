@@ -9,11 +9,8 @@ since the pipeline is mainly built on top of SpikeInterface.
 .. toctree::
     :maxdepth: 1
 
-<<<<<<< HEAD
-=======
     releases/1.5.3.rst
     releases/1.5.2.rst
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     releases/1.5.1.rst
     releases/1.5.0.rst
     releases/1.4.1.rst

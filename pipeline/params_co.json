@@ -13,14 +13,11 @@
         "min_recording_duration": 300,
         "input": "aind",
         "streaming": true
-<<<<<<< HEAD
-=======
     },
     "global_job_kwargs": {
         "chunk_duration": "1s",
         "progress_bar": false,
         "mp_context": "forkserver"
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     },
     "preprocessing": {
         "job_kwargs": {},

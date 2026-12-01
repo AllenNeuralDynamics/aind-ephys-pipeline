@@ -1,10 +1,6 @@
 .. _1.5.1:
 
-<<<<<<< HEAD
-1.5.1 - Nov 11th 2026
-=======
 1.5.1 - Nov 13th 2026
->>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
 =====================
 
 Minor release with bug fixes and performance improvements:
