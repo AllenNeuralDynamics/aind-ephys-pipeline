@@ -12,7 +12,8 @@ Pipeline:
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
-
+* Cap ``NUMBA_NUM_THREADS`` to the step's ``n_jobs`` in all processes, so numba ``prange`` kernels (e.g. correlograms,
+  ISI and template similarity in postprocessing) don't size to all host cores and oversubscribe shared instances
 
 Package versions
 ----------------
