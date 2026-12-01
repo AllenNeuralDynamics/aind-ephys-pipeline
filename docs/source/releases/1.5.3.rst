@@ -1,0 +1,26 @@
+.. _1.5.3:
+
+1.5.3 - Unreleased
+==================
+
+Patch release with bug fixes:
+
+Pipeline:
+
+* Fix ``-resume`` on Code Ocean: ``full_params.json`` and the streaming metadata are now written to the S3 work
+  directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused
+* Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
+  home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
+  ``import pynwb`` with a ``PermissionError``
+* Cap ``NUMBA_NUM_THREADS`` to the step's ``n_jobs`` in all processes, so numba ``prange`` kernels (e.g. correlograms,
+  ISI and template similarity in postprocessing) don't size to all host cores and oversubscribe shared instances
+
+Package versions
+----------------
+
+* ``spikeinterface`` version: 0.105.5
+* ``aind-data-schema`` version: 2.9.1
+* ``neo`` version: 0.14.6
+* ``pynwb`` version: 4.2.0
+* ``kilosort4`` version: 4.1.7
+* ``dartsort`` version: 0.5.34

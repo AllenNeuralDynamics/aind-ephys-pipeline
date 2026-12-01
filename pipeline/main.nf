@@ -22,6 +22,15 @@ clone_repo() {
 }
 '''
 
+// Cap OpenMP/BLAS/numba pools (faiss, torch, numpy, numba prange) to the task's CPUs: by default they size to
+// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs), which fails
+// above NUMBA_NUM_THREADS, so numba gets n_jobs when it's a positive integer (it can be -1 or a fraction).
+def thread_caps_cmd(cpus) {
+    def n_jobs = params.get('n_jobs') ?: cpus
+    def numba_threads = (n_jobs.toString() ==~ /[1-9][0-9]*/) ? n_jobs : cpus
+    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${numba_threads}"
+}
+
 def buildStepArgs(Map json_section, String cli_param_name) {
     def args_map = json_section ? new LinkedHashMap(json_section) : [:]
     if (cli_param_name in params_keys && params[cli_param_name] instanceof String) {
@@ -45,6 +54,25 @@ def deepMerge(Map base, Map over) {
         out[k] = (out[k] instanceof Map && v instanceof Map) ? deepMerge(out[k], v) : v
     }
     return out
+}
+
+// Warn about keys the schema does not declare where it allows extra keys (e.g. a typo under `preprocessing`).
+// Strict objects (additionalProperties: false) are left to validation; free-form objects (no properties) are skipped.
+def warnUnknownKeys(value, Map node, Map root, String path = '') {
+    if (node?.get('$ref')) {
+        node = node['$ref'].replaceFirst('^#/', '').split('/').inject(root) { n, k -> n[k] }
+    }
+    if (!(value instanceof Map) || !node?.properties) return
+    value.each { k, v ->
+        def key_path = path ? "${path}.${k}" : "${k}"
+        if (node.properties.containsKey(k)) {
+            warnUnknownKeys(v, node.properties[k], root, key_path)
+        } else if (node.additionalProperties instanceof Map) {
+            warnUnknownKeys(v, node.additionalProperties, root, key_path)
+        } else if (node.additionalProperties != false) {
+            println "WARN: unknown parameter '${key_path}' is not in the schema and may be ignored (known: ${node.properties.keySet()})"
+        }
+    }
 }
 
 // Coerce a CLI value (Nextflow guesses int/float/boolean from the text) to the type the schema expects.
@@ -87,6 +115,12 @@ else {
     json_params = new groovy.json.JsonSlurper().parseText(new File("${baseDir}/default_params.json").text)
     println "Loaded parameters from DEFAULT_PARAMS"
 }
+// Params files from before 1.5.2 have no global_job_kwargs: use the defaults (steps without their own job_kwargs rely on them)
+if (!json_params.containsKey('global_job_kwargs')) {
+    json_params.global_job_kwargs = new groovy.json.JsonSlurper().parseText(new File("${baseDir}/default_params.json").text).global_job_kwargs
+    println "WARN: params file has no global_job_kwargs, using the defaults: ${json_params.global_job_kwargs}"
+}
+
 
 
 // Dotted CLI overrides following the JSON layout, e.g. --preprocessing.filter_type=bandpass
@@ -119,6 +153,8 @@ if (cli_overrides) {
 }
 
 // Validate the parameters file against the schema before any process runs
+def params_schema = new groovy.json.JsonSlurper().parseText(new File("${projectDir}/default_params_schema.json").text)
+warnUnknownKeys(json_params, params_schema, params_schema)
 def params_file_name = params.params_file ?: "default_params.json"
 def params_errors = validate(json_params, "${projectDir}/default_params_schema.json", exitOnError: false)
 if (params_errors) {
@@ -238,6 +274,9 @@ if (params.extra_installs) {
 def extra_installs_list = params.extra_installs ? params.extra_installs.split(',').collect { it.trim() }.findAll { it } : []
 extra_installs_cmd = extra_installs_list ? "pip install " + extra_installs_list.collect { "'" + it + "'" }.join(' ') : ""
 extra_installs_echo = extra_installs_list ? "echo 'installing extra packages: " + extra_installs_list.join(', ') + "'" : ""
+// Private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
+// with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
+task_home_cmd = 'export HOME=$(mktemp -d /tmp/home.XXXXXX); trap \'rm -rf "$HOME"\' EXIT'
 
 // params keys on the outer level were loaded via CLI flags (the `json_params` are from the `params_file`)
 params_keys = params.keySet()
@@ -363,14 +402,15 @@ if (!full_params.logging.pipeline_name) {
 println "Logging acquisition_name: ${full_params.logging.acquisition_name}"
 
 // Dump the full map to the work dir so it can be inspected/attached to tasks
-def full_params_file = new File("${workDir}/full_params.json")
-full_params_file.parentFile.mkdirs()
+// workDir.resolve keeps it on S3 on Code Ocean: "${workDir}" drops the s3:// scheme and lands on the fresh head-node disk
+def full_params_file = workDir.resolve('full_params.json')
+full_params_file.parent.mkdirs()
 // Rewrite only on change: tasks hash the staged file's mtime, so touching it would invalidate -resume
 def full_params_text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(full_params))
 if (!full_params_file.exists() || full_params_file.text != full_params_text) {
     full_params_file.text = full_params_text
 }
-println "Full parameters written to ${full_params_file}"
+println "Full parameters written to ${full_params_file.toUriString()}"
 
 // Validate the final map (JSON + CLI + runmode/log/path adjustments) against the schema
 def full_params_errors = validate(new groovy.json.JsonSlurper().parseText(full_params_file.text), "${projectDir}/default_params_schema.json", exitOnError: false)
@@ -400,6 +440,7 @@ process job_dispatch {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -417,6 +458,7 @@ process job_dispatch {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     TASK_DIR=\$(pwd)
 
@@ -457,6 +499,7 @@ process preprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -475,6 +518,7 @@ process preprocessing {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -507,6 +551,7 @@ process spikesort_kilosort25 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['SPIKESORT_KS25_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS25_VERSION']}"
@@ -522,6 +567,7 @@ process spikesort_kilosort25 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -554,6 +600,7 @@ process spikesort_kilosort4 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_KS4_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_KS4_VERSION']}"
 
@@ -567,6 +614,7 @@ process spikesort_kilosort4 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -598,6 +646,7 @@ process spikesort_spykingcircus2 {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_SC2_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_SC2_VERSION']}"
 
@@ -611,6 +660,7 @@ process spikesort_spykingcircus2 {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -642,6 +692,7 @@ process spikesort_lupin {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['SPIKESORT_LUPIN_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_LUPIN_VERSION']}"
@@ -657,6 +708,7 @@ process spikesort_lupin {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -689,6 +741,7 @@ process spikesort_dartsort {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
     export CODE_REPO="${versions['SPIKESORT_DARTSORT_REPO']}"
     export CODE_VERSION="${versions['SPIKESORT_DARTSORT_VERSION']}"
 
@@ -702,6 +755,7 @@ process spikesort_dartsort {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -734,6 +788,7 @@ process postprocessing {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -751,6 +806,7 @@ process postprocessing {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -782,6 +838,7 @@ process curation {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['CURATION_REPO']}"
     export CODE_VERSION="${versions['CURATION_VERSION']}"
@@ -796,6 +853,7 @@ process curation {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -828,6 +886,7 @@ process visualization {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -845,6 +904,7 @@ process visualization {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -880,6 +940,7 @@ process results_collector {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -897,6 +958,7 @@ process results_collector {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     export PIPELINE_VERSION=${pipelineVersion}
     export PIPELINE_URL=${pipelineUrl}
@@ -932,6 +994,7 @@ process quality_control {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -950,6 +1013,7 @@ process quality_control {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -983,6 +1047,7 @@ process quality_control_collector {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     export CODE_REPO="${versions['QUALITY_CONTROL_COLLECTOR_REPO']}"
     export CODE_VERSION="${versions['QUALITY_CONTROL_COLLECTOR_VERSION']}"
@@ -997,6 +1062,7 @@ process quality_control_collector {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -1030,6 +1096,7 @@ process nwb_ecephys {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1047,6 +1114,7 @@ process nwb_ecephys {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
@@ -1083,6 +1151,7 @@ process nwb_units {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     ${extra_installs_echo}
     ${extra_installs_cmd}
@@ -1104,6 +1173,7 @@ process nwb_units {
     fi
     # Make sure N_JOBS matches allocated CPUs
     export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -1131,6 +1201,7 @@ process save_provenance {
     """
     #!/usr/bin/env bash
     set -e
+    ${task_home_cmd}
 
     cat > provenance.json <<'PROVENANCE_EOF'
 ${groovy.json.JsonOutput.prettyPrint(provenance_json)}
@@ -1166,11 +1237,19 @@ def aind_partial_staging(session_path, metadata_folder) {
 }
 
 workflow {
+<<<<<<< HEAD
     full_params_ch = Channel.value(file(full_params_file.toString()))
     if (streaming) {
         // the raw data is streamed by every step from the job JSONs: only stage the session metadata
         def metadata_folder = aind_partial_staging(params.ecephys_path, file("${workDir}/streaming_session"))
         ecephys_ch = Channel.fromPath(metadata_folder.toString() + "/", type: 'any')
+=======
+    full_params_ch = Channel.value(full_params_file)
+    if (streaming) {
+        // the raw data is streamed by every step from the job JSONs: only stage the session metadata
+        def metadata_folder = aind_partial_staging(params.ecephys_path, workDir.resolve('streaming_session'))
+        ecephys_ch = Channel.fromPath(metadata_folder.toUriString() + "/", type: 'any')
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     } else {
         ecephys_ch = Channel.fromPath(params.ecephys_path + "/", type: 'any')
     }
@@ -1296,7 +1375,11 @@ workflow {
     // Quality control: per stream, right after visualization, staging only the step outputs QC reads.
     // remainder: streams that failed preprocessing still get raw-data QC
     def qcNames = { id -> ["preprocessed_${id}.json", "motion_${id}", "data_process_preprocessing_${id}.json", "spikesortedmotion_${id}",
+<<<<<<< HEAD
                            "postprocessed_${id}.zarr", "curation_${id}.json", "visualization_${id}.json"]*.toString() }
+=======
+                           "postprocessed_${id}.zarr", "curation_${id}.json", "unit_labels_${id}.csv", "visualization_${id}.json"]*.toString() }
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     qc_inputs = streams
         .join(preprocessing_out.results, failOnMismatch: true)
         .join(spikesort_out.results, remainder: true)

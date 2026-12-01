@@ -294,6 +294,14 @@ def main():
         action="store_true",
         help="Check that waveform_mean/sd in the exported NWB files have fewer channels than the probe electrodes.",
     )
+<<<<<<< HEAD
+=======
+    parser.add_argument(
+        "--check-motion",
+        action="store_true",
+        help="Check that all preprocessed recordings include the motion interpolation step.",
+    )
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
     args = parser.parse_args()
 
     results_path = args.results_path
@@ -333,6 +341,10 @@ def main():
         )
         checker.check_count("preprocessed", jsons, num_success)
         num_with_artifacts = 0
+<<<<<<< HEAD
+=======
+        num_with_motion = 0
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
         for json_file in jsons:
             print(f"\t- {json_file.name}")
             try:
@@ -347,8 +359,16 @@ def main():
                 if type(parent).__name__ == "DetectAndRemoveArtifactsRecording":
                     num_with_artifacts += 1
                     print(f"\t\t- artifact removal step found ({len(parent.periods)} periods)")
+<<<<<<< HEAD
                     break
                 parent = parent.get_parent()
+=======
+                if type(parent).__name__ == "InterpolateMotionRecording":
+                    num_with_motion += 1
+                parent = parent.get_parent()
+        if args.check_motion and num_with_motion != num_success:
+            checker.error(f"motion interpolation found in {num_with_motion}/{num_success} preprocessed recordings")
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
         if args.check_artifacts and num_with_artifacts == 0:
             checker.error("no preprocessed recording includes the artifact detection/removal step")
 

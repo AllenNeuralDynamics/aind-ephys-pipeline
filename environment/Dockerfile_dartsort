@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 FROM spikeinterface/dartsort-base:0.5.32_cuda-12.9.2
+=======
+FROM spikeinterface/dartsort-base:0.5.34_cuda-12.9.2
+
+>>>>>>> b1de40ad2e07302640341762090a1bb4b9a282a9
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -17,10 +22,9 @@ RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt 
 ENV NUMBA_CACHE_DIR=/tmp/numba_cache
 ENV NUMBA_THREADING_LAYER=tbb
 
-# 3. Create non-root user for runtime, with home dir writable by any UID
-#    (see Dockerfile_base for context).
+# 3. Create non-root user for runtime (see Dockerfile_base for context).
 RUN userdel -r ubuntu && \
-    useradd -m -u 1000 pipelineuser && chmod 777 /home/pipelineuser
+    useradd -m -u 1000 pipelineuser
 ENV HOME=/home/pipelineuser
 
 # 4. Setup work area
