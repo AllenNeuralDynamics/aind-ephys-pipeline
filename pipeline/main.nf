@@ -267,6 +267,9 @@ extra_installs_echo = extra_installs_list ? "echo 'installing extra packages: " 
 // Private per-task HOME owned by the running UID (any --user / Apptainer UID): platformdirs>=4.14.9 rejects a HOME
 // with a world-writable or foreign-owned ancestor, and / -> /tmp (root, sticky) is the one chain safe on every backend
 task_home_cmd = 'export HOME=$(mktemp -d /tmp/home.XXXXXX); trap \'rm -rf "$HOME"\' EXIT'
+// Task scripts read n_jobs from this value, never via params.get(): that puts the whole params map in every task hash,
+// and on Code Ocean params.outdir is unique per run, so no task could be resumed
+task_n_jobs = params.get('n_jobs')
 
 // params keys on the outer level were loaded via CLI flags (the `json_params` are from the `params_file`)
 params_keys = params.keySet()
@@ -447,7 +450,7 @@ process job_dispatch {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -510,7 +513,7 @@ process preprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -562,7 +565,7 @@ process spikesort_kilosort25 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -612,7 +615,7 @@ process spikesort_kilosort4 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -661,7 +664,7 @@ process spikesort_spykingcircus2 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -712,7 +715,7 @@ process spikesort_lupin {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -762,7 +765,7 @@ process spikesort_dartsort {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -816,7 +819,7 @@ process postprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -866,7 +869,7 @@ process curation {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -920,7 +923,7 @@ process visualization {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -977,7 +980,7 @@ process results_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -1035,7 +1038,7 @@ process quality_control {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -1087,7 +1090,7 @@ process quality_control_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -1142,7 +1145,7 @@ process nwb_ecephys {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
@@ -1204,7 +1207,7 @@ process nwb_units {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task_n_jobs ?: task.cpus}
     # Cap OpenMP/BLAS pools (faiss, torch, numpy) to allocated CPUs: by default they size to all host cores, which oversubscribes shared instances
     export OMP_NUM_THREADS=${task.cpus}
     export MKL_NUM_THREADS=${task.cpus}
