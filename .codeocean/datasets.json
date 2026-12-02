@@ -2,7 +2,11 @@
 	"version": 1,
 	"attached_datasets": [
 		{
-			"id": "72f4ecb6-b431-4186-8dbc-ed4cd88f5d0f",
+			"id": "f1d55862-0543-4a6b-915e-d784cb9ebf03",
+			"mount": "ecephys_711054_2024-02-29_16-26-20"
+		},
+		{
+			"id": "f7c6df69-bfaf-4257-adcd-3714554ecd85",
 			"mount": "ecephys"
 		}
 	]
