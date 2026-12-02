@@ -1209,7 +1209,9 @@ def aind_partial_staging(session_path, metadata_folder) {
         ['ecephys_clipped', 'ecephys/ecephys_clipped'].collectMany { clipped ->
             clipped_patterns.collectMany { files("${session_path}/${clipped}/${it}") }
         }
-    metadata_folder.mkdirs()
+    // On S3, mkdirs() rewrites the folder's "dir/" marker object, and Nextflow takes the folder's mtime from that marker:
+    // an unconditional call changes the job_dispatch input hash on every run and breaks -resume
+    if (!metadata_folder.exists()) { metadata_folder.mkdirs() }
     metadata_files.each { f ->
         def target = metadata_folder.resolve(session_root.relativize(f).toString())
         // shortcut: copy only if missing, to keep mtimes stable for -resume; a changed remote file needs a clean workDir
