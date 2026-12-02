@@ -12,7 +12,8 @@ Pipeline:
   ``--n_jobs`` option is removed: reading it in the process scripts added the whole ``params`` map (including the
   per-run ``outdir``) to every task hash. Each step now uses the CPUs allocated to its task (``cpus`` in the config).
   In streaming mode the metadata folder is only created when missing: on S3, re-creating it rewrote its marker object
-  and changed the ``job_dispatch`` input hash on every run
+  and changed the ``job_dispatch`` input hash on every run. Process scripts read step commits as ``versions.KEY``
+  instead of ``versions['KEY']``, so bumping one step's commit no longer invalidates the cache of every other step
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
