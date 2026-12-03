@@ -89,10 +89,35 @@ def generate_drift():
     recording.save(folder=output_folder / "sample_recording_drift.zarr", format="zarr", overwrite=True)
 
 
+def generate_faulty_timestamps():
+    """A good recording and one with a backward jump in timestamps, to test the timestamps_strategy."""
+    import numpy as np
+
+    output_folder = this_folder / "spikeinterface_timestamps"
+    output_folder.mkdir(exist_ok=True)
+    for recording_name, seed in zip(["main", "badtimes"], [SEED, SEED + 3]):
+        recording, _ = si.generate_ground_truth_recording(
+            num_channels=32, num_units=20, durations=[180], seed=seed
+        )
+        if recording_name == "badtimes":
+            times = recording.get_times()
+            times[len(times) // 2:] -= 0.5  # 0.5 s backward jump: fails the job dispatch timestamps check
+            recording.set_times(times)
+        recording.save(folder=output_folder / f"sample_recording_{recording_name}.zarr", format="zarr", overwrite=True)
+
+
 parser = ArgumentParser()
 parser.add_argument("--num-segments", type=int, default=1, help="Number of segments to generate for the recordings.")
 parser.add_argument("--drift", action="store_true", help="Generate a drifting recording instead.")
+parser.add_argument(
+    "--faulty-timestamps", action="store_true", help="Generate a good and a faulty-timestamps recording instead."
+)
 
 if __name__ == '__main__':
     args = parser.parse_args()
-    generate_drift() if args.drift else generate_spikeinterface(num_segments=args.num_segments)
+    if args.drift:
+        generate_drift()
+    elif args.faulty_timestamps:
+        generate_faulty_timestamps()
+    else:
+        generate_spikeinterface(num_segments=args.num_segments)
