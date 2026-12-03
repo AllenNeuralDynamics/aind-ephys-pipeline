@@ -298,7 +298,7 @@
         "stub": false,
         "stub_seconds": 10,
         "write_lfp": true,
-        "write_raw": false,
+        "write_raw": true,
         "lfp_temporal_factor": 2,
         "lfp_spatial_factor": 4,
         "lfp_highpass_freq_min": 0.1,

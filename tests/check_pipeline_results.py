@@ -30,6 +30,8 @@ exported unit must resolve to electrodes belonging to its own device.
 
 With ``--check-timestamps valid``, no exported ElectricalSeries may have decreasing timestamps; with
 ``--check-timestamps faulty``, at least one must (i.e. the faulty timestamps were kept).
+Note that the LFP series always has valid timestamps (the NWB step resets times before resampling),
+so the raw series must be written (``write_raw``) for this check to be meaningful.
 
 With ``--check-sparse-waveforms``, waveform_mean/sd of the exported units must have fewer channels than
 the electrodes of the unit's device, and each unit's electrodes must match the waveform channels.
