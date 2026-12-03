@@ -459,7 +459,13 @@ process job_dispatch {
     chmod +x run
     ./run
 
-    MAX_DURATION_MIN=\$(python get_max_recording_duration_min.py)
+    # No job JSONs (all recordings skipped/dropped): the script would crash on an empty max()
+    if ls ../results/job_*.json >/dev/null 2>&1; then
+        MAX_DURATION_MIN=\$(python get_max_recording_duration_min.py)
+    else
+        echo "[${task.tag}] WARN: no job files generated, skipping max duration"
+        MAX_DURATION_MIN=0
+    fi
 
     cd \$TASK_DIR
     echo "\$MAX_DURATION_MIN" > max_duration.txt
