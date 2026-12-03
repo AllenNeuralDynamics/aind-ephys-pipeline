@@ -8,12 +8,32 @@ Patch release with bug fixes:
 Pipeline:
 
 * Fix ``-resume`` on Code Ocean: ``full_params.json`` and the streaming metadata are now written to the S3 work
-  directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused
+  directory instead of the head node's disk, so their mtimes stay stable and cached tasks are reused. The
+  ``--n_jobs`` option is removed: reading it in the process scripts added the whole ``params`` map (including the
+  per-run ``outdir``) to every task hash. Each step now uses the CPUs allocated to its task (``cpus`` in the config).
+  In streaming mode the metadata folder is only created when missing: on S3, re-creating it rewrote its marker object
+  and changed the ``job_dispatch`` input hash on every run. Process scripts read step commits as ``versions.KEY``
+  instead of ``versions['KEY']``, so bumping one step's commit no longer invalidates the cache of every other step
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
 * Cap ``NUMBA_NUM_THREADS`` to the step's ``n_jobs`` in all processes, so numba ``prange`` kernels (e.g. correlograms,
   ISI and template similarity in postprocessing) don't size to all host cores and oversubscribe shared instances
+* Fix seed in preprocessing ``get_noise_levels`` prior to motion correction (`aind-ephys-preprocessing#52 <https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing/pull/52>`_)
+* Fix speed regression in Dartsort via get_traces patching (`aind-ephys-spikesort-dartsort#9 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/9>`_)
+* Spike sorting steps write the actual load error to ``error.txt`` instead of a hardcoded "Too many bad channels" (`aind-ephys-spikesort-kilosort4#21 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort4/pull/21>`_,
+  `kilosort25#15 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25/pull/15>`_, `spykingcircus2#10 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2/pull/10>`_,
+  `lupin#7 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-lupin/pull/7>`_, `dartsort#11 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/11>`_)
+* Dartsort sorts only on the channels kept by motion interpolation, which fixes a postprocessing failure when interpolation drops edge channels (`aind-ephys-spikesort-dartsort#12 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/12>`_)
+* Fix undefined ``sampling_frequency`` and ``recording`` in visualization (`aind-ephys-visualization#35 <https://github.com/AllenNeuralDynamics/aind-ephys-visualization/pull/35>`_)
+* Fix an undefined variable when loading the preprocessed recording in QC, and stop writing the unused
+  ``qc_{recording}_data_description.json`` (`aind-ephys-processing-qc#42 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/42>`_)
+* Remove dead code in ecephys NWB (`aind-ecephys-nwb#34 <https://github.com/AllenNeuralDynamics/aind-ecephys-nwb/pull/34>`_) and read ``skip_times``
+  from the matched job in units NWB (`aind-units-nwb#40 <https://github.com/AllenNeuralDynamics/aind-units-nwb/pull/40>`_)
+* New ``job_dispatch.timestamps_strategy`` parameter (``skip`` | ``reset`` | ``drop``) replaces ``skip_timestamps_check``
+  (still accepted as ``skip``). With ``reset``, a faulty stream resets the timestamps of all streams of the session;
+  ``drop`` skips recordings with faulty timestamps instead
+  (`aind-ephys-job-dispatch#42 <https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch/pull/42>`_)
 
 Package versions
 ----------------

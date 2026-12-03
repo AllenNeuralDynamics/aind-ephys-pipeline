@@ -3,9 +3,9 @@
 	"named_parameters": true,
 	"datasets": [
 		{
-			"id": "72f4ecb6-b431-4186-8dbc-ed4cd88f5d0f",
-			"name": "ephys raw asset",
-			"description": "Input ephys raw data asset to be processed."
+			"id": "f1d55862-0543-4a6b-915e-d784cb9ebf03",
+			"name": "ecephys data",
+			"description": "ecephys raw asset"
 		}
 	],
 	"parameters": [

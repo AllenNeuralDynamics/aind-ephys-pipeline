@@ -23,12 +23,10 @@ clone_repo() {
 '''
 
 // Cap OpenMP/BLAS/numba pools (faiss, torch, numpy, numba prange) to the task's CPUs: by default they size to
-// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs), which fails
-// above NUMBA_NUM_THREADS, so numba gets n_jobs when it's a positive integer (it can be -1 or a fraction).
+// all host cores, which oversubscribes shared instances. Steps call numba.set_num_threads(n_jobs) with
+// n_jobs = N_JOBS_EXT = task.cpus, so NUMBA_NUM_THREADS=cpus is enough.
 def thread_caps_cmd(cpus) {
-    def n_jobs = params.get('n_jobs') ?: cpus
-    def numba_threads = (n_jobs.toString() ==~ /[1-9][0-9]*/) ? n_jobs : cpus
-    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${numba_threads}"
+    return "export OMP_NUM_THREADS=${cpus} MKL_NUM_THREADS=${cpus} OPENBLAS_NUM_THREADS=${cpus} NUMBA_NUM_THREADS=${cpus}"
 }
 
 def buildStepArgs(Map json_section, String cli_param_name) {
@@ -192,13 +190,15 @@ def parse_capsule_versions() {
 }
 
 versions = parse_capsule_versions()
+// Process scripts must read versions.KEY, not versions['KEY']: the bracket form puts the whole map in every task hash,
+// so bumping one step's commit would invalidate the cache of all steps
 
 // AIND-specific OPTO preprocessing option
 if (params.get('aind_opto')?.toString() == 'true') {  // --aind_opto / --aind_opto=true
     // OPTO keys are optional: fall back to the regular preprocessing ones
     versions["PREPROCESSING_REPO"] = versions.get("PREPROCESSING_OPTO_REPO", versions["PREPROCESSING_REPO"])
     versions["PREPROCESSING_VERSION"] = versions.get("PREPROCESSING_OPTO_VERSION", versions["PREPROCESSING_VERSION"])
-    println "Using AIND opto preprocessing settings: ${versions['PREPROCESSING_REPO']} @ ${versions['PREPROCESSING_VERSION']}"
+    println "Using AIND opto preprocessing settings: ${versions.PREPROCESSING_REPO} @ ${versions.PREPROCESSING_VERSION}"
 }
 
 // Allow CLI/config to override individual step repos and commits.
@@ -284,17 +284,6 @@ params_keys = params.keySet()
 // if not specified, assume local executor
 if (!params_keys.contains('executor')) {
     params.executor = "local"
-}
-// set global n_jobs for local executor
-if (params.executor == "local") 
-{
-    if ("n_jobs" in params_keys) {
-        n_jobs = params.n_jobs
-    }
-    else {
-        n_jobs = -1
-    }
-    println "N JOBS: ${n_jobs}"
 }
 
 // set runmode
@@ -445,8 +434,8 @@ process job_dispatch {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['JOB_DISPATCH_REPO']}"
-    export CODE_VERSION="${versions['JOB_DISPATCH_VERSION']}"
+    export CODE_REPO="${versions.JOB_DISPATCH_REPO}"
+    export CODE_VERSION="${versions.JOB_DISPATCH_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -457,14 +446,14 @@ process job_dispatch {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     TASK_DIR=\$(pwd)
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['JOB_DISPATCH_REPO']}" "${versions['JOB_DISPATCH_VERSION']}"
+    clone_repo "${versions.JOB_DISPATCH_REPO}" "${versions.JOB_DISPATCH_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -504,8 +493,8 @@ process preprocessing {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['PREPROCESSING_REPO']}"
-    export CODE_VERSION="${versions['PREPROCESSING_VERSION']}"
+    export CODE_REPO="${versions.PREPROCESSING_REPO}"
+    export CODE_VERSION="${versions.PREPROCESSING_VERSION}"
 
 
     mkdir -p capsule
@@ -517,12 +506,12 @@ process preprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['PREPROCESSING_REPO']}" "${versions['PREPROCESSING_VERSION']}"
+    clone_repo "${versions.PREPROCESSING_REPO}" "${versions.PREPROCESSING_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -553,8 +542,8 @@ process spikesort_kilosort25 {
     set -e
     ${task_home_cmd}
 
-    export CODE_REPO="${versions['SPIKESORT_KS25_REPO']}"
-    export CODE_VERSION="${versions['SPIKESORT_KS25_VERSION']}"
+    export CODE_REPO="${versions.SPIKESORT_KS25_REPO}"
+    export CODE_VERSION="${versions.SPIKESORT_KS25_VERSION}"
 
 
     mkdir -p capsule
@@ -566,12 +555,12 @@ process spikesort_kilosort25 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['SPIKESORT_KS25_REPO']}" "${versions['SPIKESORT_KS25_VERSION']}"
+    clone_repo "${versions.SPIKESORT_KS25_REPO}" "${versions.SPIKESORT_KS25_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -601,8 +590,8 @@ process spikesort_kilosort4 {
     #!/usr/bin/env bash
     set -e
     ${task_home_cmd}
-    export CODE_REPO="${versions['SPIKESORT_KS4_REPO']}"
-    export CODE_VERSION="${versions['SPIKESORT_KS4_VERSION']}"
+    export CODE_REPO="${versions.SPIKESORT_KS4_REPO}"
+    export CODE_VERSION="${versions.SPIKESORT_KS4_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -613,12 +602,12 @@ process spikesort_kilosort4 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['SPIKESORT_KS4_REPO']}" "${versions['SPIKESORT_KS4_VERSION']}"
+    clone_repo "${versions.SPIKESORT_KS4_REPO}" "${versions.SPIKESORT_KS4_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -647,8 +636,8 @@ process spikesort_spykingcircus2 {
     #!/usr/bin/env bash
     set -e
     ${task_home_cmd}
-    export CODE_REPO="${versions['SPIKESORT_SC2_REPO']}"
-    export CODE_VERSION="${versions['SPIKESORT_SC2_VERSION']}"
+    export CODE_REPO="${versions.SPIKESORT_SC2_REPO}"
+    export CODE_VERSION="${versions.SPIKESORT_SC2_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -659,12 +648,12 @@ process spikesort_spykingcircus2 {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['SPIKESORT_SC2_REPO']}" "${versions['SPIKESORT_SC2_VERSION']}"
+    clone_repo "${versions.SPIKESORT_SC2_REPO}" "${versions.SPIKESORT_SC2_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -694,8 +683,8 @@ process spikesort_lupin {
     set -e
     ${task_home_cmd}
 
-    export CODE_REPO="${versions['SPIKESORT_LUPIN_REPO']}"
-    export CODE_VERSION="${versions['SPIKESORT_LUPIN_VERSION']}"
+    export CODE_REPO="${versions.SPIKESORT_LUPIN_REPO}"
+    export CODE_VERSION="${versions.SPIKESORT_LUPIN_VERSION}"
 
 
     mkdir -p capsule
@@ -707,12 +696,12 @@ process spikesort_lupin {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['SPIKESORT_LUPIN_REPO']}" "${versions['SPIKESORT_LUPIN_VERSION']}"
+    clone_repo "${versions.SPIKESORT_LUPIN_REPO}" "${versions.SPIKESORT_LUPIN_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -742,8 +731,8 @@ process spikesort_dartsort {
     #!/usr/bin/env bash
     set -e
     ${task_home_cmd}
-    export CODE_REPO="${versions['SPIKESORT_DARTSORT_REPO']}"
-    export CODE_VERSION="${versions['SPIKESORT_DARTSORT_VERSION']}"
+    export CODE_REPO="${versions.SPIKESORT_DARTSORT_REPO}"
+    export CODE_VERSION="${versions.SPIKESORT_DARTSORT_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -754,12 +743,12 @@ process spikesort_dartsort {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['SPIKESORT_DARTSORT_REPO']}" "${versions['SPIKESORT_DARTSORT_VERSION']}"
+    clone_repo "${versions.SPIKESORT_DARTSORT_REPO}" "${versions.SPIKESORT_DARTSORT_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -793,8 +782,8 @@ process postprocessing {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['POSTPROCESSING_REPO']}"
-    export CODE_VERSION="${versions['POSTPROCESSING_VERSION']}"
+    export CODE_REPO="${versions.POSTPROCESSING_REPO}"
+    export CODE_VERSION="${versions.POSTPROCESSING_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -805,12 +794,12 @@ process postprocessing {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['POSTPROCESSING_REPO']}" "${versions['POSTPROCESSING_VERSION']}"
+    clone_repo "${versions.POSTPROCESSING_REPO}" "${versions.POSTPROCESSING_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -840,8 +829,8 @@ process curation {
     set -e
     ${task_home_cmd}
 
-    export CODE_REPO="${versions['CURATION_REPO']}"
-    export CODE_VERSION="${versions['CURATION_VERSION']}"
+    export CODE_REPO="${versions.CURATION_REPO}"
+    export CODE_VERSION="${versions.CURATION_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -852,12 +841,12 @@ process curation {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['CURATION_REPO']}" "${versions['CURATION_VERSION']}"
+    clone_repo "${versions.CURATION_REPO}" "${versions.CURATION_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -891,8 +880,8 @@ process visualization {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['VISUALIZATION_REPO']}"
-    export CODE_VERSION="${versions['VISUALIZATION_VERSION']}"
+    export CODE_REPO="${versions.VISUALIZATION_REPO}"
+    export CODE_VERSION="${versions.VISUALIZATION_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -903,12 +892,12 @@ process visualization {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['VISUALIZATION_REPO']}" "${versions['VISUALIZATION_VERSION']}"
+    clone_repo "${versions.VISUALIZATION_REPO}" "${versions.VISUALIZATION_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -945,8 +934,8 @@ process results_collector {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['RESULTS_COLLECTOR_REPO']}"
-    export CODE_VERSION="${versions['RESULTS_COLLECTOR_VERSION']}"
+    export CODE_REPO="${versions.RESULTS_COLLECTOR_REPO}"
+    export CODE_VERSION="${versions.RESULTS_COLLECTOR_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -957,7 +946,7 @@ process results_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     export PIPELINE_VERSION=${pipelineVersion}
@@ -965,7 +954,7 @@ process results_collector {
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['RESULTS_COLLECTOR_REPO']}" "${versions['RESULTS_COLLECTOR_VERSION']}"
+    clone_repo "${versions.RESULTS_COLLECTOR_REPO}" "${versions.RESULTS_COLLECTOR_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -999,8 +988,8 @@ process quality_control {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['QUALITY_CONTROL_REPO']}"
-    export CODE_VERSION="${versions['QUALITY_CONTROL_VERSION']}"
+    export CODE_REPO="${versions.QUALITY_CONTROL_REPO}"
+    export CODE_VERSION="${versions.QUALITY_CONTROL_VERSION}"
 
 
     mkdir -p capsule
@@ -1012,12 +1001,12 @@ process quality_control {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['QUALITY_CONTROL_REPO']}" "${versions['QUALITY_CONTROL_VERSION']}"
+    clone_repo "${versions.QUALITY_CONTROL_REPO}" "${versions.QUALITY_CONTROL_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -1049,8 +1038,8 @@ process quality_control_collector {
     set -e
     ${task_home_cmd}
 
-    export CODE_REPO="${versions['QUALITY_CONTROL_COLLECTOR_REPO']}"
-    export CODE_VERSION="${versions['QUALITY_CONTROL_COLLECTOR_VERSION']}"
+    export CODE_REPO="${versions.QUALITY_CONTROL_COLLECTOR_REPO}"
+    export CODE_VERSION="${versions.QUALITY_CONTROL_COLLECTOR_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -1061,12 +1050,12 @@ process quality_control_collector {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['QUALITY_CONTROL_COLLECTOR_REPO']}" "${versions['QUALITY_CONTROL_COLLECTOR_VERSION']}"
+    clone_repo "${versions.QUALITY_CONTROL_COLLECTOR_REPO}" "${versions.QUALITY_CONTROL_COLLECTOR_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -1101,8 +1090,8 @@ process nwb_ecephys {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['NWB_ECEPHYS_REPO']}"
-    export CODE_VERSION="${versions['NWB_ECEPHYS_VERSION']}"
+    export CODE_REPO="${versions.NWB_ECEPHYS_REPO}"
+    export CODE_VERSION="${versions.NWB_ECEPHYS_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -1113,12 +1102,12 @@ process nwb_ecephys {
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['NWB_ECEPHYS_REPO']}" "${versions['NWB_ECEPHYS_VERSION']}"
+    clone_repo "${versions.NWB_ECEPHYS_REPO}" "${versions.NWB_ECEPHYS_VERSION}"
 
     echo "[${task.tag}] running capsule..."
     cd capsule/code
@@ -1156,8 +1145,8 @@ process nwb_units {
     ${extra_installs_echo}
     ${extra_installs_cmd}
 
-    export CODE_REPO="${versions['NWB_UNITS_REPO']}"
-    export CODE_VERSION="${versions['NWB_UNITS_VERSION']}"
+    export CODE_REPO="${versions.NWB_UNITS_REPO}"
+    export CODE_VERSION="${versions.NWB_UNITS_VERSION}"
 
     mkdir -p capsule
     mkdir -p capsule/data
@@ -1166,13 +1155,13 @@ process nwb_units {
 
     echo "[${task.tag}] cloning git repo..."
     ${gitCloneFunction}
-    clone_repo "${versions['NWB_UNITS_REPO']}" "${versions['NWB_UNITS_VERSION']}"
+    clone_repo "${versions.NWB_UNITS_REPO}" "${versions.NWB_UNITS_VERSION}"
 
     if [[ ${params.executor} == "slurm" ]]; then
         echo "[${task.tag}] allocated task time: ${task.time}"
     fi
     # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${params.get('n_jobs') ?: task.cpus}
+    export N_JOBS_EXT=${task.cpus}
     ${thread_caps_cmd(task.cpus)}
 
     echo "[${task.tag}] running capsule..."
@@ -1222,7 +1211,9 @@ def aind_partial_staging(session_path, metadata_folder) {
         ['ecephys_clipped', 'ecephys/ecephys_clipped'].collectMany { clipped ->
             clipped_patterns.collectMany { files("${session_path}/${clipped}/${it}") }
         }
-    metadata_folder.mkdirs()
+    // On S3, mkdirs() rewrites the folder's "dir/" marker object, and Nextflow takes the folder's mtime from that marker:
+    // an unconditional call changes the job_dispatch input hash on every run and breaks -resume
+    if (!metadata_folder.exists()) { metadata_folder.mkdirs() }
     metadata_files.each { f ->
         def target = metadata_folder.resolve(session_root.relativize(f).toString())
         // shortcut: copy only if missing, to keep mtimes stable for -resume; a changed remote file needs a clean workDir
