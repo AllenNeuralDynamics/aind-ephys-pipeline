@@ -25,7 +25,6 @@ Pipeline:
   `kilosort25#15 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25/pull/15>`_, `spykingcircus2#10 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2/pull/10>`_,
   `lupin#7 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-lupin/pull/7>`_, `dartsort#11 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/11>`_)
 * Dartsort sorts only on the channels kept by motion interpolation, which fixes a postprocessing failure when interpolation drops edge channels (`aind-ephys-spikesort-dartsort#12 <https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort/pull/12>`_)
-* Curation no longer skips unit labels and its output JSONs when template metrics are missing (`aind-ephys-curation#22 <https://github.com/AllenNeuralDynamics/aind-ephys-curation/pull/22>`_)
 * Fix undefined ``sampling_frequency`` and ``recording`` in visualization (`aind-ephys-visualization#35 <https://github.com/AllenNeuralDynamics/aind-ephys-visualization/pull/35>`_)
 * Fix an undefined variable when loading the preprocessed recording in QC, and stop writing the unused
   ``qc_{recording}_data_description.json`` (`aind-ephys-processing-qc#42 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/42>`_)
