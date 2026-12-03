@@ -179,7 +179,7 @@ Parameter file section (``job_dispatch``):
        "split_groups": true,
        "debug": false,
        "debug_duration": 30,
-       "skip_timestamps_check": false,
+       "timestamps_strategy": "reset",
        "multi_session": false,
        "input": "openephys",
        "spikeinterface_info": null
@@ -200,9 +200,15 @@ Parameter file section (``job_dispatch``):
 ``debug_duration``
    Duration in seconds to which the recording is clipped when ``debug`` is ``true``.
 
-``skip_timestamps_check``
-   Skip validation of sample timestamps. Useful when timestamps are absent or known to be
-   unreliable (e.g. some Open Ephys recordings).
+``timestamps_strategy``
+   What to do with recordings whose timestamps fail validation (e.g. non-monotonic or with large gaps):
+
+   * ``"skip"``: do not validate timestamps. Useful when timestamps are absent or known to be
+     unreliable (e.g. some Open Ephys recordings).
+   * ``"reset"`` (default): reset the faulty timestamps, so that times start at 0 and are regularly sampled.
+   * ``"drop"``: do not process recordings with faulty timestamps.
+
+   The legacy ``skip_timestamps_check: true`` is equivalent to ``"skip"``.
 
 ``multi_session``
    If ``true``, the data folder is expected to contain multiple session sub-folders, each of which

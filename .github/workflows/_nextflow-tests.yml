@@ -81,6 +81,27 @@ jobs:
             results: tests/sample_dataset/spikeinterface_results
             params: params_test_si_concat.json
             check: --num-streams 3 --num-success 2 --num-nwb 3 --num-segments 2 --no-split-segments
+          - name: Test Pipeline from SpikeInterface - timestamps skip
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_skip_results
+            params: params_test_si_timestamps_skip.json
+            check: --num-streams 2 --num-success 2 --num-nwb 2 --check-timestamps faulty
+          - name: Test Pipeline from SpikeInterface - timestamps reset
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_reset_results
+            params: params_test_si_timestamps_reset.json
+            check: --num-streams 2 --num-success 2 --num-nwb 2 --check-timestamps valid
+          - name: Test Pipeline from SpikeInterface - timestamps drop
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_drop_results
+            params: params_test_si_timestamps_drop.json
+            check: --num-streams 1 --num-success 1 --num-nwb 1 --check-timestamps valid
           - name: Test AIND Pipeline streaming
             # s3fs + wavpack-numcodecs: the check script opens the compressed raw data on S3
             packages: spikeinterface|pynwb|hdmf-zarr|s3fs|wavpack-numcodecs

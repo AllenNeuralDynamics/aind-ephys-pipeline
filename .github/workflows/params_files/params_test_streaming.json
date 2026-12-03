@@ -17,7 +17,7 @@
         "split_groups": true,
         "debug": true,
         "debug_duration": 30,
-        "skip_timestamps_check": false,
+        "timestamps_strategy": "reset",
         "multi_session": false,
         "input": "aind",
         "streaming": true
