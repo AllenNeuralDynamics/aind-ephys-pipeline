@@ -30,6 +30,9 @@ Pipeline:
   ``qc_{recording}_data_description.json`` (`aind-ephys-processing-qc#42 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/42>`_)
 * Remove dead code in ecephys NWB (`aind-ecephys-nwb#34 <https://github.com/AllenNeuralDynamics/aind-ecephys-nwb/pull/34>`_) and read ``skip_times``
   from the matched job in units NWB (`aind-units-nwb#40 <https://github.com/AllenNeuralDynamics/aind-units-nwb/pull/40>`_)
+* New ``job_dispatch.timestamps_strategy`` parameter (``skip`` | ``reset`` | ``drop``) replaces ``skip_timestamps_check``
+  (still accepted as ``skip``). ``drop`` skips recordings with faulty timestamps instead of resetting them
+  (`aind-ephys-job-dispatch#42 <https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch/pull/42>`_)
 
 Package versions
 ----------------
