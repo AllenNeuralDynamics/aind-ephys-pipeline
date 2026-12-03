@@ -13,11 +13,7 @@
         "split_groups": true,
         "debug": false,
         "debug_duration": 30,
-<<<<<<< HEAD
         "timestamps_strategy": "reset",
-=======
-        "skip_timestamps_check": false,
->>>>>>> main
         "multi_session": false,
         "input": "spikeinterface",
         "spikeinterface_info": {
