@@ -46,7 +46,10 @@ A browser-based parameter editor is included in ``params_app/``.
 It reads the JSON schema (``pipeline/default_params_schema.json``) and renders an
 interactive form for creating and editing parameter files, with built-in validation.
 
-To run the webapp, use the included launcher script (requires Python 3):
+`Open the parameter editor <params_app/index.html>`_ directly from these docs. It uses
+the schema and defaults of the pipeline version these docs describe.
+
+To run the webapp locally, use the included launcher script (requires Python 3):
 
 .. code-block:: bash
 
