@@ -120,7 +120,6 @@ if (!json_params.containsKey('global_job_kwargs')) {
 }
 
 
-
 // Dotted CLI overrides following the JSON layout, e.g. --preprocessing.filter_type=bandpass
 // (Nextflow turns them into nested maps in `params`); merged before validation so they are checked too
 def step_keys = ['logging', 'job_dispatch', 'preprocessing', 'spikesorting', 'postprocessing', 'curation', 'visualization',
