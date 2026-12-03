@@ -1,7 +1,7 @@
 .. _1.5.3:
 
-1.5.3 - Unreleased
-==================
+1.5.3 - 4th Dec 2026
+====================
 
 Patch release with bug fixes:
 

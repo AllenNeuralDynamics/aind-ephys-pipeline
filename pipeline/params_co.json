@@ -8,7 +8,7 @@
         "split_groups": true,
         "debug": false,
         "debug_duration": 30,
-        "timestamps_strategy": "reset",
+        "timestamps_strategy": "drop",
         "multi_session": false,
         "min_recording_duration": 300,
         "input": "aind",
