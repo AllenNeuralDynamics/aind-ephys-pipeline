@@ -89,10 +89,16 @@
                     "minimum": 0,
                     "description": "Duration in seconds of clipped recording in debug mode. Only used if debug is enabled."
                 },
+                "timestamps_strategy": {
+                    "type": "string",
+                    "enum": ["skip", "reset", "drop"],
+                    "default": "reset",
+                    "description": "What to do with recordings with faulty timestamps: 'skip' (no check), 'reset' (reset timestamps), or 'drop' (do not process the recording)."
+                },
                 "skip_timestamps_check": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Whether to skip the timestamps check."
+                    "description": "Deprecated: use timestamps_strategy='skip'."
                 },
                 "multi_session": {
                     "type": "boolean",

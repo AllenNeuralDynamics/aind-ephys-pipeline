@@ -47,7 +47,7 @@ Every step repo is in `../../pipeline-steps/ephys/` locally (`$EPHYS_STEPS_PATH`
   - Dotted CLI flags: `--preprocessing.filter_type=bandpass`.
   - `--extra_params "<dotted flags>"`, used on Code Ocean because only App Panel params are forwarded there.
   - Legacy `--<step>_args` strings.
-- **The merged result** is written to `${workDir}/full_params.json` and staged into every task as `capsule/params.json`.
+- **The merged result** is written to `${workDir}/full_params/<md5 of content>.json` (the CO workDir is shared by all runs) and staged into every task as `capsule/params.json`.
 - **Run modes:** `--runmode full` (default) or `fast`. `fast` turns off motion correction and LFP writing, and drops the `spike_locations` and `principal_components` extensions.
 - **SLURM time limits** scale with `max_duration_minutes`, a `val` input to every process that job_dispatch derives.
 - **`params_app/`** is a static web app for editing and validating params files against the schema.
