@@ -391,11 +391,13 @@ println "Logging acquisition_name: ${full_params.logging.acquisition_name}"
 
 // Dump the full map to the work dir so it can be inspected/attached to tasks
 // workDir.resolve keeps it on S3 on Code Ocean: "${workDir}" drops the s3:// scheme and lands on the fresh head-node disk
-def full_params_file = workDir.resolve('full_params.json')
-full_params_file.parent.mkdirs()
-// Rewrite only on change: tasks hash the staged file's mtime, so touching it would invalidate -resume
 def full_params_text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(full_params))
-if (!full_params_file.exists() || full_params_file.text != full_params_text) {
+// One file per content: on Code Ocean the workDir is shared by every run of the pipeline, so a fixed name
+// let concurrent runs overwrite each other's params. Same content -> same file, so -resume still hits
+def full_params_file = workDir.resolve("full_params/${full_params_text.md5()}.json")
+full_params_file.parent.mkdirs()
+// Write only if missing: tasks hash the staged file's mtime, so touching it would invalidate -resume
+if (!full_params_file.exists()) {
     full_params_file.text = full_params_text
 }
 println "Full parameters written to ${full_params_file.toUriString()}"
