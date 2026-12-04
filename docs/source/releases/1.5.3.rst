@@ -40,6 +40,8 @@ Pipeline:
   (still accepted as ``skip``). With ``reset``, a faulty stream resets the timestamps of all streams of the session;
   ``drop`` skips recordings with faulty timestamps instead
   (`aind-ephys-job-dispatch#42 <https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch/pull/42>`_)
+* Drop timeseries link if not available in QC (`aind-ephys-processing-qc#44 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/43>`_)
+* Restore preprocessed RMS trace in QC plots (`aind-ephys-processing-qc#43 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/44>`_)
 
 Package versions
 ----------------
