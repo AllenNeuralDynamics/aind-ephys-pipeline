@@ -418,6 +418,8 @@ process job_dispatch {
     input:
     path input_folder, stageAs: 'capsule/data/ecephys_session'
     path params_file, stageAs: 'capsule/params.json'
+    // the session's URL is part of the task hash, so -resume never reuses another session's job_dispatch
+    val session_url
 
     output:
     path 'capsule/results/*', emit: results
@@ -1236,7 +1238,8 @@ workflow {
     full_params_ch = Channel.value(full_params_file)
     if (streaming) {
         // the raw data is streamed by every step from the job JSONs: only stage the session metadata
-        def metadata_folder = aind_partial_staging(params.ecephys_path, workDir.resolve('streaming_session'))
+        // one folder per session: files are only copied when missing, so a shared folder would keep another session's metadata
+        def metadata_folder = aind_partial_staging(params.ecephys_path, workDir.resolve("streaming_session/${file(params.ecephys_path).name}"))
         ecephys_ch = Channel.fromPath(metadata_folder.toUriString() + "/", type: 'any')
     } else {
         ecephys_ch = Channel.fromPath(params.ecephys_path + "/", type: 'any')
@@ -1269,7 +1272,7 @@ workflow {
     save_provenance(groovy.json.JsonOutput.toJson(provenance))
 
     // Job dispatch
-    job_dispatch_out = job_dispatch(ecephys_ch.collect(), full_params_ch)
+    job_dispatch_out = job_dispatch(ecephys_ch.collect(), full_params_ch, params.ecephys_path.toString())
 
     max_duration_file = job_dispatch_out.max_duration_file
     max_duration_minutes = max_duration_file.map { it.text.trim() }

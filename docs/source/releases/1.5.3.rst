@@ -14,6 +14,9 @@ Pipeline:
   In streaming mode the metadata folder is only created when missing: on S3, re-creating it rewrote its marker object
   and changed the ``job_dispatch`` input hash on every run. Process scripts read step commits as ``versions.KEY``
   instead of ``versions['KEY']``, so bumping one step's commit no longer invalidates the cache of every other step
+* Fix ``-resume`` with a different session: in streaming mode the staged metadata is now kept per session
+  (``streaming_session/<session>``), and ``job_dispatch`` hashes the session URL. A resumed run on another session
+  reused the first session's metadata and cached tasks, and processed the wrong data
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
