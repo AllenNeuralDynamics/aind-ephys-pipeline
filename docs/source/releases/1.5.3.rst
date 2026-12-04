@@ -17,6 +17,9 @@ Pipeline:
 * Fix ``-resume`` with a different session: in streaming mode the staged metadata is now kept per session
   (``streaming_session/<session>``), and ``job_dispatch`` hashes the session URL. A resumed run on another session
   reused the first session's metadata and cached tasks, and processed the wrong data
+* Fix concurrent runs on Code Ocean overwriting each other's parameters: the S3 work directory is shared by all
+  runs of the pipeline, so a single ``full_params.json`` was replaced by the last run to start. The file is now
+  ``full_params/<md5 of its content>.json``
 * Each process now runs with a private, per-task ``HOME`` (``mktemp -d /tmp/home.XXXXXX``, removed on exit) and the images'
   home directories are no longer world-writable. ``platformdirs>=4.14.9`` rejects world-writable homes, which broke
   ``import pynwb`` with a ``PermissionError``
