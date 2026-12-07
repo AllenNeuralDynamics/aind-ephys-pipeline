@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   NXF_SYNTAX_PARSER: v1
@@ -80,6 +81,27 @@ jobs:
             results: tests/sample_dataset/spikeinterface_results
             params: params_test_si_concat.json
             check: --num-streams 3 --num-success 2 --num-nwb 3 --num-segments 2 --no-split-segments
+          - name: Test Pipeline from SpikeInterface - timestamps skip
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_skip_results
+            params: params_test_si_timestamps_skip.json
+            check: --num-streams 2 --num-success 2 --num-nwb 2 --check-timestamps faulty
+          - name: Test Pipeline from SpikeInterface - timestamps reset
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_reset_results
+            params: params_test_si_timestamps_reset.json
+            check: --num-streams 2 --num-success 2 --num-nwb 2 --check-timestamps valid
+          - name: Test Pipeline from SpikeInterface - timestamps drop
+            packages: spikeinterface|pynwb|hdmf-zarr
+            generate: python tests/sample_dataset/create_test_spikeinterface.py --faulty-timestamps
+            data: tests/sample_dataset/spikeinterface_timestamps
+            results: tests/sample_dataset/spikeinterface_timestamps_drop_results
+            params: params_test_si_timestamps_drop.json
+            check: --num-streams 1 --num-success 1 --num-nwb 1 --check-timestamps valid
           - name: Test AIND Pipeline streaming
             # s3fs + wavpack-numcodecs: the check script opens the compressed raw data on S3
             packages: spikeinterface|pynwb|hdmf-zarr|s3fs|wavpack-numcodecs
@@ -109,11 +131,27 @@ jobs:
           df -h
 
       - name: Restore cached images
+        id: restore
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/images
           key: ${{ inputs.cache-key }}
-          fail-on-cache-miss: true
+
+      # Cache miss (e.g. a cancelled run left the key reserved, so the cache job could not save it): pull from ghcr
+      - name: Log in to ghcr
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull images (cache miss)
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          echo "::warning::Image cache ${{ inputs.cache-key }} not found, pulling from ghcr"
+          scripts/pull_pipeline_images.sh --engine docker --cache "${{ runner.temp }}/images" \
+            --tag "${{ inputs.container_tag }}" --sorter none
 
       - name: Load images
         run: |

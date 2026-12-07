@@ -113,8 +113,9 @@ Running Locally
 
    DATA_PATH=$PWD/../data RESULTS_PATH=$PWD/../results \
        nextflow -C nextflow_local.config -log $RESULTS_PATH/nextflow/nextflow.log \
-       run main.nf \
-       --n_jobs 8 -resume
+       run main.nf -resume
+
+Each step uses as many parallel jobs as its task has CPUs: change ``cpus`` in ``nextflow_local.config`` to adjust it.
 
 
 Code Ocean Deployment (AIND)
