@@ -42,6 +42,7 @@ Pipeline:
   (`aind-ephys-job-dispatch#42 <https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch/pull/42>`_)
 * Drop timeseries link if not available in QC (`aind-ephys-processing-qc#44 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/43>`_)
 * Restore preprocessed RMS trace in QC plots (`aind-ephys-processing-qc#43 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/44>`_)
+* Normalize QC population firing rate by number of units (`aind-ephys-processing-qc#43 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/45>`_)
 
 Package versions
 ----------------
