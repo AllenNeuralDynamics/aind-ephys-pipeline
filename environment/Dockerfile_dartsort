@@ -11,8 +11,9 @@ ENV PIP_BREAK_SYSTEM_PACKAGES=1
 COPY package-versions.txt /tmp/package-versions.txt
 RUN grep -E 'log-schema|aind-data-schema|scipy' /tmp/package-versions.txt | xargs pip install
 
-RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
-    pip install "spikeinterface[full]==${SPIKEINTERFACE_VERSION}"
+# RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
+#    pip install "spikeinterface[full]==${SPIKEINTERFACE_VERSION}"
+RUN pip install "spikeinterface[full] @ git+https://github.com/alejoe91/spikeinterface@594df6fa4731d77143d136ece4dbd13f2fb0dc6b"
 
 # 2. Redirect numba's JIT cache to a writable location (see Dockerfile_base for context).
 ENV NUMBA_CACHE_DIR=/tmp/numba_cache
