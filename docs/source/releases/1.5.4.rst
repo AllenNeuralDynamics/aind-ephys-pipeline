@@ -1,0 +1,20 @@
+.. _1.5.4:
+
+1.5.4 - WIP
+===========
+
+Patch release with bug fixes:
+
+Pipeline steps:
+
+- test drop page cache
+
+Package versions
+----------------
+
+* ``spikeinterface`` version: 0.105.5
+* ``aind-data-schema`` version: 2.9.1
+* ``neo`` version: 0.14.6
+* ``pynwb`` version: 4.2.0
+* ``kilosort4`` version: 4.1.7
+* ``dartsort`` version: 0.5.34

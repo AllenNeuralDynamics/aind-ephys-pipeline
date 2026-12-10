@@ -36,8 +36,10 @@ RUN pip install --upgrade pip && \
 RUN grep -E 'log-schema|aind-data-schema|aind-metadata-upgrader|aind-qcportal-schema|zarr|numcodecs|pyvips|sortingview|figpack|figpack-spike-sorting|matplotlib_venn|wavpack-numcodecs|pynwb|hdmf-zarr|hdbscan|s3fs|seaborn|scikit-learn|neo|scipy' \
         /tmp/package-versions.txt | xargs pip install
 
-RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
-    pip install "spikeinterface[full,widgets]==${SPIKEINTERFACE_VERSION}"
+# RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
+#    pip install "spikeinterface[full,widgets]==${SPIKEINTERFACE_VERSION}"
+RUN pip install "spikeinterface[full,widgets] @ git+https://github.com/alejoe91/spikeinterface@594df6fa4731d77143d136ece4dbd13f2fb0dc6b"
+
 
 # 3. Redirect cache dirs to a writable location (numba, matplotlib, huggingface).
 #    Numba defaults to caching next to the .py source files, which live in the
