@@ -1,0 +1,9 @@
+{
+	"version": 1,
+	"attached_datasets": [
+		{
+			"id": "f1d55862-0543-4a6b-915e-d784cb9ebf03",
+			"mount": "ecephys"
+		}
+	]
+}

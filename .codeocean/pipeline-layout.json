@@ -1,0 +1,312 @@
+{
+	"edges": [
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_aind_ephys_preprocessing_1",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_aind_ephys_preprocessing_1"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_aind_ephys_postprocessing_5",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_aind_ephys_postprocessing_5"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_preprocessing_1-capsule_spikesort_kilosort_4_ecephys_7",
+			"source": "capsule_aind_ephys_preprocessing_1",
+			"target": "capsule_spikesort_kilosort_4_ecephys_7"
+		},
+		{
+			"id": "reactflow__edge-capsule_spikesort_kilosort_4_ecephys_7-capsule_aind_ephys_postprocessing_5",
+			"source": "capsule_spikesort_kilosort_4_ecephys_7",
+			"target": "capsule_aind_ephys_postprocessing_5"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_preprocessing_1-capsule_aind_ephys_postprocessing_5",
+			"selected": false,
+			"source": "capsule_aind_ephys_preprocessing_1",
+			"target": "capsule_aind_ephys_postprocessing_5"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_postprocessing_5-capsule_aind_ephys_curation_2",
+			"selected": false,
+			"source": "capsule_aind_ephys_postprocessing_5",
+			"target": "capsule_aind_ephys_curation_2"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_preprocessing_1-capsule_aind_ephys_visualization_6",
+			"selected": false,
+			"source": "capsule_aind_ephys_preprocessing_1",
+			"target": "capsule_aind_ephys_visualization_6"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_postprocessing_5-capsule_aind_ephys_visualization_6",
+			"selected": false,
+			"source": "capsule_aind_ephys_postprocessing_5",
+			"target": "capsule_aind_ephys_visualization_6"
+		},
+		{
+			"id": "reactflow__edge-capsule_spikesort_kilosort_4_ecephys_7-capsule_aind_ephys_visualization_6",
+			"source": "capsule_spikesort_kilosort_4_ecephys_7",
+			"target": "capsule_aind_ephys_visualization_6"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_curation_2-capsule_aind_ephys_visualization_6",
+			"selected": false,
+			"source": "capsule_aind_ephys_curation_2",
+			"target": "capsule_aind_ephys_visualization_6"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_visualization_6-capsule_aind_ephys_results_collector_9",
+			"selected": false,
+			"source": "capsule_aind_ephys_visualization_6",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_curation_2-capsule_aind_ephys_results_collector_9",
+			"selected": false,
+			"source": "capsule_aind_ephys_curation_2",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_postprocessing_5-capsule_aind_ephys_results_collector_9",
+			"selected": false,
+			"source": "capsule_aind_ephys_postprocessing_5",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_spikesort_kilosort_4_ecephys_7-capsule_aind_ephys_results_collector_9",
+			"source": "capsule_spikesort_kilosort_4_ecephys_7",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_preprocessing_1-capsule_aind_ephys_results_collector_9",
+			"selected": false,
+			"source": "capsule_aind_ephys_preprocessing_1",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_results_collector_9-results",
+			"source": "capsule_aind_ephys_results_collector_9",
+			"target": "results"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_results_collector_9-capsule_nwb_packaging_units_11",
+			"source": "capsule_aind_ephys_results_collector_9",
+			"target": "capsule_nwb_packaging_units_11"
+		},
+		{
+			"id": "reactflow__edge-capsule_nwb_packaging_units_11-resultsresults-start",
+			"source": "capsule_nwb_packaging_units_11",
+			"target": "results"
+		},
+		{
+			"id": "reactflow__edge-capsule_nwb_packaging_units_11-results",
+			"selected": false,
+			"source": "capsule_nwb_packaging_units_11",
+			"target": "results"
+		},
+		{
+			"id": "reactflow__edge-capsule_nwb_packaging_ecephys_capsule_12-capsule_nwb_packaging_units_11",
+			"selected": false,
+			"source": "capsule_nwb_packaging_ecephys_capsule_12",
+			"target": "capsule_nwb_packaging_units_11"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_nwb_packaging_ecephys_capsule_12",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_nwb_packaging_ecephys_capsule_12"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_nwb_packaging_units_11",
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_nwb_packaging_units_11"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_aind_ephys_visualization_6",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_aind_ephys_visualization_6"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_aind_ephys_results_collector_9",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_aind_ephys_results_collector_9"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_results_collector_9-capsule_quality_control_ecephys_13",
+			"source": "capsule_aind_ephys_results_collector_9",
+			"target": "capsule_quality_control_ecephys_13"
+		},
+		{
+			"id": "reactflow__edge-capsule_aind_ephys_job_dispatch_4-capsule_quality_control_ecephys_13",
+			"selected": false,
+			"source": "capsule_aind_ephys_job_dispatch_4",
+			"target": "capsule_quality_control_ecephys_13"
+		},
+		{
+			"id": "xy-edge__capsule_quality_control_ecephys_13-capsule_quality_control_collector_ecephys_14",
+			"selected": false,
+			"source": "capsule_quality_control_ecephys_13",
+			"target": "capsule_quality_control_collector_ecephys_14"
+		},
+		{
+			"id": "xy-edge__capsule_quality_control_collector_ecephys_14-results",
+			"selected": false,
+			"source": "capsule_quality_control_collector_ecephys_14",
+			"target": "results"
+		}
+	],
+	"nodes": [
+		{
+			"data": {
+				"capsule_id": "49b76676-d1f6-4202-9473-c763b2b83563"
+			},
+			"id": "capsule_aind_ephys_preprocessing_1",
+			"position": {
+				"x": 310.00000000000006,
+				"y": 454.7553218471883
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"id": "results",
+			"position": {
+				"x": 478.78489021972837,
+				"y": 1860.7258099262465
+			},
+			"selected": false,
+			"type": "results"
+		},
+		{
+			"data": {
+				"capsule_id": "da74428e-26f9-4f08-a9bf-898dfca44722"
+			},
+			"id": "capsule_aind_ephys_curation_2",
+			"position": {
+				"x": 811.8969602624187,
+				"y": 868.8654594064528
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "d75d79c4-8f21-4d17-83ec-13b2a43dcaa0"
+			},
+			"id": "capsule_aind_ephys_job_dispatch_4",
+			"position": {
+				"x": 547.9828720632892,
+				"y": 236.44726174331356
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "1639e98a-74dc-4b37-9464-1b6a3868c9b0"
+			},
+			"id": "capsule_aind_ephys_postprocessing_5",
+			"position": {
+				"x": 521.481173176652,
+				"y": 666.2735723529884
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "e7af8ddc-08ca-418b-9e36-8249e363404e"
+			},
+			"id": "capsule_aind_ephys_visualization_6",
+			"position": {
+				"x": 319.53280715521805,
+				"y": 1079.9857426479646
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "5b7e48bb-8123-4b4c-b7bf-ebaa2de8555e"
+			},
+			"id": "capsule_aind_ephys_results_collector_9",
+			"position": {
+				"x": 657.7355076196144,
+				"y": 1254.6247210899207
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "b9333ffe-ae7c-4b67-882f-ea71054889dd"
+			},
+			"id": "capsule_nwb_packaging_units_11",
+			"position": {
+				"x": 215.72581282370356,
+				"y": 1459.285938980669
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "b16dfc92-eab4-425d-978f-0ba61632c413"
+			},
+			"id": "capsule_nwb_packaging_ecephys_capsule_12",
+			"position": {
+				"x": -49.73612350846586,
+				"y": 1183.440866507031
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "3372ccfd-0388-4e1e-8c4f-46b470fcf871"
+			},
+			"id": "capsule_spikesort_kilosort_4_ecephys_7",
+			"position": {
+				"x": 774.4602855227546,
+				"y": 511.34539449605563
+			},
+			"selected": false,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "56a55c84-3013-4683-be83-14d607d2cfe6"
+			},
+			"id": "capsule_quality_control_ecephys_13",
+			"position": {
+				"x": 853.8507714826076,
+				"y": 1491.2449944382902
+			},
+			"selected": true,
+			"type": "capsule"
+		},
+		{
+			"data": {
+				"capsule_id": "324399bc-41bd-43f2-8da4-954bd243973f"
+			},
+			"id": "capsule_quality_control_collector_ecephys_14",
+			"position": {
+				"x": 725.1500811650258,
+				"y": 1687.7397604527575
+			},
+			"selected": false,
+			"type": "capsule"
+		}
+	],
+	"timestamp": 1796143313194,
+	"viewport": {
+		"x": 368.39750518074084,
+		"y": -86.83835250246239,
+		"zoom": 0.5668855904173801
+	}
+}

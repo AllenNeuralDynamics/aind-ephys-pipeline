@@ -1,0 +1,50 @@
+{
+	"version": 1,
+	"named_parameters": true,
+	"datasets": [
+		{
+			"id": "f1d55862-0543-4a6b-915e-d784cb9ebf03",
+			"name": "ecephys data",
+			"description": "ecephys raw asset"
+		}
+	],
+	"parameters": [
+		{
+			"id": "VsGT06i8z41qXBQa",
+			"name": "sorter",
+			"param_name": "sorter",
+			"type": "list",
+			"value_type": "string",
+			"default_value": "kilosort4",
+			"required": true,
+			"extra_data": [
+				"kilosort4",
+				"lupin",
+				"dartsort",
+				"spykingcircus2",
+				"kilosort25"
+			]
+		},
+		{
+			"id": "Dz0Q5Z5vjMoOQnEW",
+			"name": "aind opto",
+			"param_name": "aind_opto",
+			"type": "list",
+			"value_type": "string",
+			"default_value": "false",
+			"extra_data": [
+				"false",
+				"true"
+			]
+		},
+		{
+			"id": "LYsrHK4bG7R5sJGh",
+			"name": "extra params",
+			"param_name": "extra_params",
+			"description": "Additional process-specific params as dotted entries (e.g., --preprocessing.filter_type=bandpass)",
+			"type": "text",
+			"value_type": "string",
+			"default_value": "--results_collector.process_name=\"sorted-skip-automation\""
+		}
+	]
+}

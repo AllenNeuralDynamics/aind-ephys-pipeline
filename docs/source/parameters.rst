@@ -8,7 +8,6 @@ The pipeline accepts several global parameters that control its overall behavior
 
 .. code-block:: bash
 
-   --n_jobs N_JOBS                 Number of parallel jobs (for local deployment)
    --runmode {full,fast}          Processing mode ('fast' skips some steps like motion correction)
    --sorter {kilosort25,kilosort4,spykingcircus2,lupin}   Spike sorter selection
 
@@ -27,6 +26,10 @@ To use a parameter file, specify it with the ``--params_file`` option:
    --params_file PATH_TO_PARAMS_FILE
    # Example: --params_file pipeline/default_params.json
 
+The parameter file is validated against ``pipeline/default_params_schema.json`` (see below)
+with the `nf-schema <https://nextflow-io.github.io/nf-schema/>`_ plugin when the pipeline starts.
+If it is invalid, the pipeline stops before running any process and lists the invalid parameters.
+
 
 .. note::
 
@@ -43,7 +46,10 @@ A browser-based parameter editor is included in ``params_app/``.
 It reads the JSON schema (``pipeline/default_params_schema.json``) and renders an
 interactive form for creating and editing parameter files, with built-in validation.
 
-To run the webapp, use the included launcher script (requires Python 3):
+`Open the parameter editor <params_app/index.html>`_ directly from these docs. It uses
+the schema and defaults of the pipeline version these docs describe.
+
+To run the webapp locally, use the included launcher script (requires Python 3):
 
 .. code-block:: bash
 
@@ -70,7 +76,7 @@ JSON Schema
 -----------
 
 The file ``pipeline/default_params_schema.json`` is a
-`JSON Schema (draft-07) <https://json-schema.org/>`_ that formally describes every
+`JSON Schema (draft 2020-12) <https://json-schema.org/>`_ that formally describes every
 parameter, its type, allowed values, and defaults. You can use it for:
 
 * **Editor integration** — VS Code, PyCharm, and other editors can provide
@@ -110,6 +116,59 @@ Each pipeline step can be configured with specific parameters using the format:
 
    --{step_name}_args="{args}"
 
+Alternatively, parameters can be overridden following the layout of the parameter file, using dotted
+names (they are validated against the schema together with the parameter file):
+
+.. code-block:: bash
+
+   --preprocessing.filter_type=bandpass
+   --spikesorting.kilosort4.sorter.batch_size=30000
+
+Dotted overrides take scalar values (strings, numbers, booleans); lists and ``null`` must be set in the
+parameter file. If both forms are used, ``--{step_name}_args`` takes precedence.
+
+The same overrides can be packed into a single string with ``--extra_params`` (used on Code Ocean, see
+:doc:`deployments`):
+
+.. code-block:: bash
+
+   --extra_params "--preprocessing.filter_type=bandpass --spikesorting.kilosort4.sorter.batch_size=30000"
+
+Real dotted CLI parameters take precedence over ``--extra_params``.
+
+
+.. _global-job-kwargs:
+
+Global Job Kwargs
+~~~~~~~~~~~~~~~~~
+
+**Parameter file section (``global_job_kwargs``):**
+
+.. code-block:: json
+
+   {
+       "chunk_duration": "1s",
+       "progress_bar": false,
+       "mp_context": "forkserver"
+   }
+
+These SpikeInterface job arguments are used by every step that does chunked or parallel processing
+(preprocessing, spike sorting, postprocessing, curation, visualization, quality control and NWB ecephys).
+Each of these steps (except quality control and NWB ecephys) also has its own ``job_kwargs`` (default ``{}``).
+Any key set there overrides the global value for that step only. For example,
+``--postprocessing.job_kwargs.chunk_duration=2s`` changes only the postprocessing chunk size.
+``n_jobs`` is not set here: each step uses the number of CPUs allocated to its task (``cpus`` in the Nextflow config).
+
+``chunk_duration``
+   Size of each processing chunk, e.g. ``"1s"``. Larger chunks reduce overhead but require more
+   memory.
+
+``progress_bar``
+   Show a progress bar during chunk-based processing.
+
+``mp_context``
+   Multiprocessing start method: ``"forkserver"`` (default), ``"spawn"`` or ``"fork"``.
+
 
 Job Dispatch Parameters
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -123,7 +182,7 @@ Parameter file section (``job_dispatch``):
        "split_groups": true,
        "debug": false,
        "debug_duration": 30,
-       "skip_timestamps_check": false,
+       "timestamps_strategy": "reset",
        "multi_session": false,
        "input": "openephys",
        "spikeinterface_info": null
@@ -144,9 +203,15 @@ Parameter file section (``job_dispatch``):
 ``debug_duration``
    Duration in seconds to which the recording is clipped when ``debug`` is ``true``.
 
-``skip_timestamps_check``
-   Skip validation of sample timestamps. Useful when timestamps are absent or known to be
-   unreliable (e.g. some Open Ephys recordings).
+``timestamps_strategy``
+   What to do with recordings whose timestamps fail validation (e.g. non-monotonic or with large gaps):
+
+   * ``"skip"``: do not validate timestamps. Useful when timestamps are absent or known to be
+     unreliable (e.g. some Open Ephys recordings).
+   * ``"reset"`` (default): reset the faulty timestamps, so that times start at 0 and are regularly sampled.
+   * ``"drop"``: do not process recordings with faulty timestamps.
+
+   The legacy ``skip_timestamps_check: true`` is equivalent to ``"skip"``.
 
 ``multi_session``
    If ``true``, the data folder is expected to contain multiple session sub-folders, each of which
@@ -156,6 +221,12 @@ Parameter file section (``job_dispatch``):
    Data loader (reader) to use. One of ``aind``, ``spikeglx``, ``openephys``, ``nwb``, or
    ``spikeinterface``. Use ``spikeinterface`` together with ``--spikeinterface-info`` for any
    format supported by SpikeInterface.
+
+``nwb_files``
+   Comma-separated paths of the NWB files to load when ``input`` is ``nwb``. Use it when the
+   files do not end in ``.nwb`` or are not in the input folder. If ``null`` (the default), the
+   ``.nwb`` files in the input folder are loaded. Loading more than one file requires
+   ``multi_session``.
 
 ``spikeinterface_info``
    JSON string containing the information needed to load a recording with SpikeInterface when
@@ -187,8 +258,8 @@ Parameter file section (``job_dispatch``):
 
 .. note::
 
-   If the reader needs extra packages installed, specify them in the ``EXTRA_INSTALLS`` variable in the ``capsule_versions.env`` file 
-   (e.g. ``EXTRA_INSTALLS="mtscomp"``).
+   If the reader needs extra packages installed, specify them in the ``extra_installs`` parameter of your Nextflow config file or with ``--extra_installs``
+   (e.g. ``params.extra_installs = "mtscomp"``). Multiple packages are comma-separated.
 
 
 Preprocessing Parameters
@@ -199,10 +270,7 @@ Preprocessing Parameters
 .. code-block:: json
 
    {
-       "job_kwargs": {
-           "chunk_duration": "1s",
-           "progress_bar": false
-       },
+       "job_kwargs": {},
        "min_preprocessing_duration": 120,
        "custom_preprocessing_pipeline": null,
        "denoising_strategy": "cmr",
@@ -249,20 +317,13 @@ Preprocessing Parameters
            "detect_kwargs": {},
            "select_kwargs": {},
            "localize_peaks_kwargs": {},
-           "estimate_motion_kwargs": {
-               "win_step_norm": 0.1,
-               "win_scale_norm": 0.1
-           },
+           "estimate_motion_kwargs": {},
            "interpolate_motion_kwargs": {}
        }
    }
 
-``job_kwargs.chunk_duration``
-   Size of each processing chunk, e.g. ``"1s"``. Larger chunks reduce overhead but require more
-   memory.
-
-``job_kwargs.progress_bar``
-   Show a progress bar during chunk-based processing.
+``job_kwargs``
+   Overrides of the :ref:`global job kwargs <global-job-kwargs>` for this step only.
 
 ``min_preprocessing_duration``
    Minimum recording duration in seconds required to run preprocessing. Recordings shorter than
@@ -396,10 +457,7 @@ Parameter file section (``spikesorting``):
    {
        "sorter": null,
        "{sorter_name}": {
-             "job_kwargs": {
-                "chunk_duration": "1s",
-                "progress_bar": false
-             },
+             "job_kwargs": {},
              "skip_motion_correction": false,
              "min_drift_channels": 6,
              "raise_if_fails": true,
@@ -421,7 +479,7 @@ Parameter file section (``spikesorting``):
    argument.
 
 ``{sorter}.job_kwargs``
-   Parallel processing chunk settings for the spike sorting step (same format as other steps).
+   Overrides of the :ref:`global job kwargs <global-job-kwargs>` for the spike sorting step only.
 
 ``{sorter}.skip_motion_correction``
    If ``true``, disables the sorter's built-in motion correction (useful when motion has already
@@ -482,9 +540,6 @@ Parameter file section (``postprocessing``):
                "dtype": null
            },
            "templates": {},
-           "spike_amplitudes": {
-               "peak_sign": "neg"
-           },
            "template_similarity": {
                "method": "l1"
            },
@@ -523,7 +578,7 @@ Parameter file section (``postprocessing``):
                ],
                "metric_params": {
                    "presence_ratio": { "bin_duration_s": 60 },
-                   "snr": { "peak_sign": "neg", "peak_mode": "extremum" },
+                   "snr": { "method": "extremum" },
                    "isi_violation": { "isi_threshold_ms": 1.5, "min_isi_ms": 0 },
                    "rp_violation": { "refractory_period_ms": 1, "censored_period_ms": 0.0 },
                    "sliding_rp_violation": {
@@ -620,7 +675,7 @@ NWB Ecephys Parameters
 ~~~~~~~~~~~~~~~~~~~~~~
 
 
-Parameter file section (``nwb.ecephys``):
+Parameter file section (``nwb_ecephys``):
 
 .. code-block:: json
 
@@ -682,6 +737,58 @@ Parameter file section (``nwb.ecephys``):
 
 ``lfp.sampling_rate``
    Target sampling rate in Hz for the LFP band after temporal downsampling.
+
+
+NWB Units Parameters
+~~~~~~~~~~~~~~~~~~~~
+
+Parameter file section (``nwb_units``):
+
+.. code-block:: json
+
+   {
+       "stub": false,
+       "stub_units": 10
+   }
+
+``stub``
+   If ``true``, write a truncated file for quick validation and testing.
+
+``stub_units``
+   Number of units written when ``stub`` is ``true``.
+
+
+Pipeline Paths (Result Collector and Quality Control)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Parameter file sections (``results_collector`` and ``quality_control``):
+
+.. code-block:: json
+
+   {
+       "results_collector": {
+           "pipeline_data_path": null,
+           "pipeline_results_path": null
+       },
+       "quality_control": {
+           "pipeline_data_path": null
+       }
+   }
+
+``pipeline_data_path`` / ``pipeline_results_path``
+   Input data and results locations recorded by the step. When ``null``, they are filled in
+   from ``DATA_PATH`` and ``RESULTS_PATH`` (not on Code Ocean, where they are left unset).
+
+
+Logging
+~~~~~~~
+
+The pipeline sets two keys in the ``logging`` section: ``logging.pipeline_name``
+(default ``"AIND Ephys Pipeline"``) and ``logging.acquisition_name``. Values set in the parameter file
+(or with ``--logging.acquisition_name=...``) take priority. Otherwise ``acquisition_name`` is read from
+``name`` in the ``data_description.json`` found next to the input data (local path or ``s3://``
+``ecephys_url``). If the file or field is missing, a warning is printed and ``"undefined"`` is used.
+Reading a public S3 bucket requires ``aws.client.anonymous = true`` in the Nextflow config.
 
 
 Visualization Parameters
@@ -786,8 +893,7 @@ Here's an example of running the pipeline with custom parameters:
 .. code-block:: bash
 
    DATA_PATH=$DATA RESULTS_PATH=$RESULTS \
-   nextflow -C nextflow_local.config run main_multi_backend.nf \
-     --n_jobs 16 \
+   nextflow -C nextflow_local.config run main.nf \
      --sorter kilosort4 \
      --job_dispatch_args="--input spikeglx --debug --debug-duration 120" \
      --preprocessing_args="--motion compute --motion-preset nonrigid_fast_and_accurate" \

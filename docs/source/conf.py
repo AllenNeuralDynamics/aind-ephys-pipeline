@@ -73,3 +73,26 @@ mermaid_fullscreen = True
 # Customize fullscreen button (optional)
 mermaid_fullscreen_button_text = "⛶"
 mermaid_fullscreen_button_opacity = "70"  # Percentage value (70 = 70%)
+
+# -- Parameter editor webapp -------------------------------------------------
+# Ship params_app/ with this docs version's schema and defaults. The JSONs go to
+# <outdir>/pipeline/ so the app's relative "../pipeline/..." fetches work unchanged.
+import shutil
+from pathlib import Path
+
+_repo_root = Path(__file__).resolve().parents[2]
+
+
+def _copy_params_app(app, exception):
+    if exception is not None or app.builder.format != "html":
+        return
+    out = Path(app.outdir)
+    shutil.copytree(_repo_root / "params_app", out / "params_app", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("serve.py", "__pycache__"))
+    (out / "pipeline").mkdir(exist_ok=True)
+    for name in ("default_params_schema.json", "default_params.json"):
+        shutil.copy2(_repo_root / "pipeline" / name, out / "pipeline" / name)
+
+
+def setup(app):
+    app.connect("build-finished", _copy_params_app)
