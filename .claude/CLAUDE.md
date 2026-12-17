@@ -47,7 +47,7 @@ Every step repo is in `../../pipeline-steps/ephys/` locally (`$EPHYS_STEPS_PATH`
   - Dotted CLI flags: `--preprocessing.filter_type=bandpass`.
   - `--extra_params "<dotted flags>"`, used on Code Ocean because only App Panel params are forwarded there.
   - Legacy `--<step>_args` strings.
-- **The merged result** is written to `${workDir}/full_params.json` and staged into every task as `capsule/params.json`.
+- **The merged result** is written to `${workDir}/full_params/<md5 of content>.json` (the CO workDir is shared by all runs) and staged into every task as `capsule/params.json`.
 - **Run modes:** `--runmode full` (default) or `fast`. `fast` turns off motion correction and LFP writing, and drops the `spike_locations` and `principal_components` extensions.
 - **SLURM time limits** scale with `max_duration_minutes`, a `val` input to every process that job_dispatch derives.
 - **`params_app/`** is a static web app for editing and validating params files against the schema.
@@ -95,6 +95,8 @@ aind-ephys-pipeline/
 2. Bump its commit in `pipeline/process_versions.env`. For a local trial, use `process_versions_custom.env` or `--<step>_version`.
 3. If dependencies changed, update the Dockerfiles in `environment/` and `pipeline_version.txt` / the container tag.
 4. Run the tests in `tests/` or CI (`_nextflow-tests.yml`).
+5. **PRs to this repo (aind-ephys-pipeline) target `dev`, never `main`** (`gh pr create --base dev`). `main` only receives merges from `dev` at release time (and CO patch releases, see the `co-patch-release` skill). Step repos still target `main`.
+6. **Version bump on PRs to `dev`:** `pipeline/pipeline_version.txt` must match the newest release-notes entry (`docs/source/releases/{V}.rst`, listed in `releases.rst`) that the PR edits. If the PR adds or edits a newer entry (e.g. `1.5.2.rst` while the file says `1.5.1`), bump `pipeline_version.txt` to it in the same PR. CI enforces this. `check_version.py --mode dev` requires the version to be greater than the latest git tag, and `check_release_notes.py --mode dev` requires `releases/{V}.rst` to be modified in the PR. CI builds `{V}-dev` images for the PR, so the bump doesn't need existing `{V}` images.
 
 **Running Nextflow (Claude):** Nextflow writes `.nextflow/`, `.nextflow.log*`, `work/` and report folders into the directory it is launched from. Never launch it from inside the repo. `cd` to a fresh temp dir (the session scratchpad, or `mktemp -d`) and call the pipeline and test scripts by absolute path, e.g. `cd "$(mktemp -d)" && NXF_SYNTAX_PARSER=v1 nextflow run <repo>/pipeline/main.nf -preview ...` or `cd "$(mktemp -d)" && bash <repo>/tests/test_pipeline_local_si.sh`. Use `NXF_SYNTAX_PARSER=v1`, as CI does: the strict parser rejects `main.nf`. `pipeline/nextflow.config` is still loaded (it sits next to `main.nf`), and its relative `params_co.json` then fails, so pass `--params_file` as an absolute path.
 

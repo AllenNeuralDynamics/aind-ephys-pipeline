@@ -28,6 +28,11 @@ of the exported NWB files is checked against the input NWB file: the expected de
 manufacturers, descriptions and locations are derived from the input ElectrodeGroups, and each
 exported unit must resolve to electrodes belonging to its own device.
 
+With ``--check-timestamps valid``, no exported ElectricalSeries may have decreasing timestamps; with
+``--check-timestamps faulty``, at least one must (i.e. the faulty timestamps were kept).
+Note that the LFP series always has valid timestamps (the NWB step resets times before resampling),
+so the raw series must be written (``write_raw``) for this check to be meaningful.
+
 With ``--check-sparse-waveforms``, waveform_mean/sd of the exported units must have fewer channels than
 the electrodes of the unit's device, and each unit's electrodes must match the waveform channels.
 
@@ -131,6 +136,14 @@ def iter_electrical_series(nwbfile):
                 # LFP / FilteredEphys containers
                 for es in interface.electrical_series.values():
                     yield f"processing/{module_name}/{interface.name}", es
+
+
+def has_faulty_timestamps(nwbfile):
+    """True if any ElectricalSeries of the NWB file has decreasing timestamps."""
+    for _, es in iter_electrical_series(nwbfile):
+        if es.timestamps is not None and np.any(np.diff(es.timestamps[:]) < 0):
+            return True
+    return False
 
 
 def check_nwb_devices(nwbfile, nwb_file: Path, expected: dict, checker: Checker):
@@ -294,6 +307,16 @@ def main():
         action="store_true",
         help="Check that waveform_mean/sd in the exported NWB files have fewer channels than the probe electrodes.",
     )
+    parser.add_argument(
+        "--check-motion",
+        action="store_true",
+        help="Check that all preprocessed recordings include the motion interpolation step.",
+    )
+    parser.add_argument(
+        "--check-timestamps",
+        choices=["valid", "faulty"],
+        help="Check that exported ElectricalSeries timestamps are all valid, or that some are faulty.",
+    )
     args = parser.parse_args()
 
     results_path = args.results_path
@@ -333,6 +356,7 @@ def main():
         )
         checker.check_count("preprocessed", jsons, num_success)
         num_with_artifacts = 0
+        num_with_motion = 0
         for json_file in jsons:
             print(f"\t- {json_file.name}")
             try:
@@ -347,8 +371,11 @@ def main():
                 if type(parent).__name__ == "DetectAndRemoveArtifactsRecording":
                     num_with_artifacts += 1
                     print(f"\t\t- artifact removal step found ({len(parent.periods)} periods)")
-                    break
+                if type(parent).__name__ == "InterpolateMotionRecording":
+                    num_with_motion += 1
                 parent = parent.get_parent()
+        if args.check_motion and num_with_motion != num_success:
+            checker.error(f"motion interpolation found in {num_with_motion}/{num_success} preprocessed recordings")
         if args.check_artifacts and num_with_artifacts == 0:
             checker.error("no preprocessed recording includes the artifact detection/removal step")
 
@@ -434,6 +461,7 @@ def main():
         nwb_files = sorted(nwb_dir.glob("*.nwb"))
         checker.check_count("nwb", nwb_files, num_nwb)
         expected_devices = collect_expected_devices(data_path, checker) if args.check_nwb_devices else None
+        num_faulty_timestamps = 0
         for nwb_file in nwb_files:
             print(f"\t- {nwb_file.name}")
             try:
@@ -446,6 +474,14 @@ def main():
                 check_nwb_devices(nwbfile, nwb_file, expected_devices, checker)
             if args.check_sparse_waveforms:
                 check_sparse_waveforms(nwbfile, nwb_file, checker)
+            if args.check_timestamps:
+                faulty = has_faulty_timestamps(nwbfile)
+                print(f"\t\t- faulty timestamps: {faulty}")
+                num_faulty_timestamps += faulty
+        if args.check_timestamps == "valid" and num_faulty_timestamps > 0:
+            checker.error(f"{num_faulty_timestamps} NWB file(s) have faulty timestamps")
+        if args.check_timestamps == "faulty" and num_faulty_timestamps == 0:
+            checker.error("no NWB file has faulty timestamps")
 
     # --- summary ----------------------------------------------------------
     print()

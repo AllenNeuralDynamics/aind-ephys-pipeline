@@ -5,16 +5,20 @@
 
 Major release with support for Zarr v3
 
+Steps:
+
+* Add drop cache step to preprocessing and drop dartsort patch (`aind-ephys-preprocessing#45 <https://github.com/AllenNeuralDynamics/aind-ephys-prreprocessing/pull/53>`_ - (`aind-ephys-spikesort-dartsort#13 <https://github.com/AllenNeuralDynamics/spikesort-dartsort/pull/13>`_))
+* Normalize population firing rate QC by number of units (`aind-ephys-processing-qc#45 <https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc/pull/45>`_)
 
 Environment:
 
-* Bump up to spikeinterface 0.106.0, with Zarrv3 support
+* Bump up to spikeinterface 0.106.1, with Zarrv3 support
 
 
 Package versions
 ----------------
 
-* ``spikeinterface`` version: 0.106.0
+* ``spikeinterface`` version: 0.106.1
 * ``aind-data-schema`` version: 2.9.1
 * ``neo`` version: 0.14.6
 * ``pynwb`` version: 4.2.0

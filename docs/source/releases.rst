@@ -10,6 +10,8 @@ since the pipeline is mainly built on top of SpikeInterface.
     :maxdepth: 1
 
     releases/1.6.0.rst
+    releases/1.5.3.rst
+    releases/1.5.2.rst
     releases/1.5.1.rst
     releases/1.5.0.rst
     releases/1.4.1.rst
