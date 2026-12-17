@@ -12,10 +12,9 @@ RUN apt-get update \
 
 # 2. Install Python packages as root so they land in the system (conda) site-packages,
 #    accessible to any user regardless of UID at runtime.
-# TODO: add back neuroconv once it is released on PyPI
 COPY package-versions.txt /tmp/package-versions.txt
 RUN pip install --upgrade pip && \
-    grep -E 'log-schema|aind-data-schema|aind-nwb-utils|zarr|numcodecs|hdmf-zarr|pynwb|pytz|wavpack-numcodecs|neo|neuroconv' /tmp/package-versions.txt | xargs pip install
+    grep -E 'log-schema|aind-data-schema|aind-nwb-utils|zarr|numcodecs|hdmf-zarr|pynwb|pytz|wavpack-numcodecs|neo|neuroconv' /tmp/package-versions.txt | sed 's/^neuroconv==/neuroconv[ecephys-minimal]==/' | xargs pip install
 
 RUN SPIKEINTERFACE_VERSION=$(grep '^spikeinterface==' /tmp/package-versions.txt | cut -d'=' -f3) && \
     pip install "spikeinterface[full]==${SPIKEINTERFACE_VERSION}"
